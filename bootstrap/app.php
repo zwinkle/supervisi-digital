@@ -17,6 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'is_teacher' => App\Http\Middleware\IsTeacher::class,
             'requires_google_linked' => App\Http\Middleware\RequiresGoogleLinked::class,
         ]);
+
+        // Aplikasi berada di belakang reverse proxy (nginx host) yang
+        // mengakhiri TLS — percayai header X-Forwarded-* agar URL dan
+        // redirect memakai skema https (hindari 419 CSRF di belakang proxy).
+        $middleware->trustProxies(at: '*');
     })
     ->withProviders([
         App\Providers\AuthServiceProvider::class,

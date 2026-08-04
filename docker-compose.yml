@@ -12,7 +12,9 @@ services:
       - storage_data:/var/www/html/storage/app
       - logs_data:/var/www/html/storage/logs
     ports:
-      - "8080:8080"
+      # Bind hanya ke loopback: hanya nginx host (reverse proxy) yang bisa
+      # menjangkau aplikasi; port 8080 tidak terbuka ke publik.
+      - "127.0.0.1:8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
