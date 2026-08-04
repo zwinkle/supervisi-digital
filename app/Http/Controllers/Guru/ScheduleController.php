@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Guru;
 
 use App\Http\Controllers\Controller;
 use App\Models\Schedule;
+use App\Services\SchedulePdfService;
 use Illuminate\Http\Request;
-use Dompdf\Dompdf;
-use Dompdf\Options;
+use Throwable;
 
 class ScheduleController extends Controller
 {
@@ -53,31 +53,17 @@ class ScheduleController extends Controller
     {
         $user = $request->user();
         if ($schedule->teacher_id !== $user->id) abort(403);
-        
+
         // Load data lengkap untuk PDF
-        $schedule->load(['school','supervisor','teacher','evaluations']);
+        $schedule->load(['school', 'supervisor', 'teacher', 'evaluations']);
         try {
-            $html = view('exports.schedule_evaluation', [
-                'schedule' => $schedule,
-            ])->render();
-            
-            $options = new Options();
-            $options->set('isHtml5ParserEnabled', true);
-            $options->set('isRemoteEnabled', false);
-            $options->set('defaultPaperSize', 'a4');
-            $dompdf = new Dompdf($options);
-            $dompdf->loadHtml($html, 'UTF-8');
-            $dompdf->setPaper('A4', 'portrait');
-            $dompdf->render();
-            
-            $filename = 'penilaian_guru_schedule_'.$schedule->id.'.pdf';
-            return response($dompdf->output(), 200, [
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'attachment; filename="'.$filename.'"'
-            ]);
-        } catch (\Throwable $e) {
+            return SchedulePdfService::download(
+                $schedule,
+                'penilaian_guru_schedule_' . $schedule->id
+            );
+        } catch (Throwable $e) {
             report($e);
-            return response('Gagal membuat PDF: '.$e->getMessage(), 500);
+            return back()->with('error', 'Gagal membuat PDF. Silakan coba lagi.');
         }
     }
 

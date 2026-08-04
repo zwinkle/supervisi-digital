@@ -45,7 +45,7 @@ class DashboardController extends Controller
         
         // Ringkasan 2 supervisi terakhir dalam bentuk list
         $recentSupervisions = Schedule::where('teacher_id', $user->id)
-            ->with(['evaluations'])
+            ->with(['evaluations', 'supervisor'])
             ->orderBy('date', 'desc')
             ->limit(2)
             ->get()

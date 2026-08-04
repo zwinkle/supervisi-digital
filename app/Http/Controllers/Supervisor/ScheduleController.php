@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Supervisor;
 
 use App\Http\Controllers\Controller;
 use App\Models\Schedule;
+use App\Services\SchedulePdfService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Dompdf\Dompdf;
-use Dompdf\Options;
+use Throwable;
 
 class ScheduleController extends Controller
 {
@@ -116,40 +116,66 @@ class ScheduleController extends Controller
     public function create(Request $request)
     {
         $user = $request->user();
-        // Ambil sekolah dimana user berperan sebagai supervisor
-        $schools = $user->schools()->wherePivot('role','supervisor')->orderBy('name')->get();
-        $teachersBySchool = collect();
+        return view('supervisor.schedules.create', [
+            'schools' => $this->supervisorSchools($user),
+            'teachersBySchool' => $this->teachersBySchool($user),
+        ]);
+    }
 
-        if ($schools->isNotEmpty()) {
-            // Ambil data guru yang terdaftar di sekolah-sekolah tersebut
-            $teacherRecords = DB::table('school_user')
-                ->join('users', 'users.id', '=', 'school_user.user_id')
-                ->whereIn('school_user.school_id', $schools->pluck('id'))
-                ->where('school_user.role', 'teacher')
-                ->orderBy('users.name')
-                ->get([
-                    'school_user.school_id',
-                    'users.id as user_id',
-                    'users.name',
-                    'users.nip',
-                ]);
+    /**
+     * Menampilkan halaman edit jadwal supervisi.
+     */
+    public function edit(Request $request, Schedule $schedule)
+    {
+        $user = $request->user();
+        if ($schedule->supervisor_id !== $user->id) abort(403);
 
-            // Grouping guru per sekolah untuk dropdown berjenjang di frontend
-            $teachersBySchool = $teacherRecords->groupBy('school_id')->map(function ($records) {
-                return $records->map(function ($record) {
-                    return [
-                        'id' => $record->user_id,
-                        'name' => $record->name,
-                        'nip' => $record->nip,
-                    ];
-                })->values();
-            });
+        return view('supervisor.schedules.edit', [
+            'schedule' => $schedule,
+            'schools' => $this->supervisorSchools($user),
+            'teachersBySchool' => $this->teachersBySchool($user),
+        ]);
+    }
+
+    /**
+     * Sekolah yang dikelola supervisor yang sedang login.
+     */
+    protected function supervisorSchools($user)
+    {
+        return $user->schools()->wherePivot('role', 'supervisor')->orderBy('name')->get();
+    }
+
+    /**
+     * Guru-guru per sekolah yang dikelola supervisor (dipakai untuk dropdown berjenjang).
+     */
+    protected function teachersBySchool($user)
+    {
+        $schools = $this->supervisorSchools($user);
+        if ($schools->isEmpty()) {
+            return collect();
         }
 
-        return view('supervisor.schedules.create', [
-            'schools' => $schools,
-            'teachersBySchool' => $teachersBySchool,
-        ]);
+        $teacherRecords = DB::table('school_user')
+            ->join('users', 'users.id', '=', 'school_user.user_id')
+            ->whereIn('school_user.school_id', $schools->pluck('id'))
+            ->where('school_user.role', 'teacher')
+            ->orderBy('users.name')
+            ->get([
+                'school_user.school_id',
+                'users.id as user_id',
+                'users.name',
+                'users.nip',
+            ]);
+
+        return $teacherRecords->groupBy('school_id')->map(function ($records) {
+            return $records->map(function ($record) {
+                return [
+                    'id' => $record->user_id,
+                    'name' => $record->name,
+                    'nip' => $record->nip,
+                ];
+            })->values();
+        });
     }
 
     /**
@@ -201,48 +227,6 @@ class ScheduleController extends Controller
             'remarks' => $data['notes'] ?? null,
         ]);
         return redirect()->route('supervisor.schedules')->with('success', 'Jadwal dibuat');
-    }
-
-    /**
-     * Menampilkan halaman edit jadwal supervisi.
-     */
-    public function edit(Request $request, Schedule $schedule)
-    {
-        $user = $request->user();
-        if ($schedule->supervisor_id !== $user->id) abort(403);
-        
-        $schools = $user->schools()->wherePivot('role','supervisor')->orderBy('name')->get();
-        $teachersBySchool = collect();
-
-        if ($schools->isNotEmpty()) {
-            $teacherRecords = DB::table('school_user')
-                ->join('users', 'users.id', '=', 'school_user.user_id')
-                ->whereIn('school_user.school_id', $schools->pluck('id'))
-                ->where('school_user.role', 'teacher')
-                ->orderBy('users.name')
-                ->get([
-                    'school_user.school_id',
-                    'users.id as user_id',
-                    'users.name',
-                    'users.nip',
-                ]);
-
-            $teachersBySchool = $teacherRecords->groupBy('school_id')->map(function ($records) {
-                return $records->map(function ($record) {
-                    return [
-                        'id' => $record->user_id,
-                        'name' => $record->name,
-                        'nip' => $record->nip,
-                    ];
-                })->values();
-            });
-        }
-
-        return view('supervisor.schedules.edit', [
-            'schedule' => $schedule,
-            'schools' => $schools,
-            'teachersBySchool' => $teachersBySchool,
-        ]);
     }
 
     /**
@@ -323,34 +307,18 @@ class ScheduleController extends Controller
     {
         $user = $request->user();
         if ($schedule->supervisor_id !== $user->id) abort(403);
-        
+
         // Load data yang dibutuhkan di PDF
-        $schedule->load(['school','supervisor','teacher','evaluations']);
-        
+        $schedule->load(['school', 'supervisor', 'teacher', 'evaluations']);
+
         try {
-            $html = view('exports.schedule_evaluation', [
-                'schedule' => $schedule,
-            ])->render();
-            
-            // Konfigurasi Dompdf
-            $options = new Options();
-            $options->set('isHtml5ParserEnabled', true);
-            $options->set('isRemoteEnabled', false); // False untuk security, assets harus lokal
-            $options->set('defaultPaperSize', 'a4');
-            
-            $dompdf = new Dompdf($options);
-            $dompdf->loadHtml($html, 'UTF-8');
-            $dompdf->setPaper('A4', 'portrait');
-            $dompdf->render();
-            
-            $filename = 'penilaian_supervisor_schedule_'.$schedule->id.'.pdf';
-            return response($dompdf->output(), 200, [
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'attachment; filename="'.$filename.'"'
-            ]);
-        } catch (\Throwable $e) {
+            return SchedulePdfService::download(
+                $schedule,
+                'penilaian_supervisor_schedule_' . $schedule->id
+            );
+        } catch (Throwable $e) {
             report($e);
-            return response('Gagal membuat PDF: '.$e->getMessage(), 500);
+            return back()->with('error', 'Gagal membuat PDF. Silakan coba lagi.');
         }
     }
 

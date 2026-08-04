@@ -119,7 +119,6 @@
         @if ($user->google_access_token)
             @php
                 $isTokenExpired = $user->google_token_expires_at ? $user->google_token_expires_at->isPast() : true;
-                $tokenExpiryWarning = $user->google_token_expires_at ? $user->google_token_expires_at->diffInDays(now()) <= 7 : true;
             @endphp
             <div class="mt-6 grid gap-4 md:grid-cols-2">
                 <div class="rounded-xl @if($isTokenExpired) border-rose-200 bg-rose-50/70 @else border-emerald-200 bg-emerald-50/70 @endif px-4 py-3 text-sm @if($isTokenExpired) text-rose-600 @else text-emerald-600 @endif">
@@ -128,12 +127,6 @@
                 <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] px-4 py-3 text-sm text-slate-600">
                     <span class="font-semibold">Email Google: </span>{{ $user->google_email ?? '-' }}
                 </div>
-                <!-- <div class="rounded-xl @if($tokenExpiryWarning) border-amber-200 bg-amber-50/70 @else border-slate-200 bg-[#F9FAFB] @endif px-4 py-3 text-sm @if($tokenExpiryWarning) text-amber-600 @else text-slate-600 @endif">
-                    <span class="font-semibold">Kedaluwarsa Token: </span>{{ optional($user->google_token_expires_at)->format('d-m-Y H:i') ?? '-' }}
-                    @if($tokenExpiryWarning && !$isTokenExpired)
-                        <span class="block mt-1 text-xs">Token akan kadaluarsa dalam {{ $user->google_token_expires_at->diffInDays(now()) }} hari</span>
-                    @endif
-                </div> -->
                 @if($isTokenExpired)
                 <div class="rounded-xl border-rose-200 bg-rose-50/70 px-4 py-3 text-sm text-rose-600 md:col-span-2">
                     <span class="font-semibold">Perhatian: </span>Token Google Anda telah expired. Anda tidak dapat mengupload file sampai token diperbarui. Gunakan tombol "Perbarui Izin" di bawah.

@@ -12,6 +12,30 @@ use Illuminate\Support\Facades\Schema;
 class ProfileController extends Controller
 {
     /**
+     * Halaman profil sederhana (informasi akun, peran, dan tautan Google).
+     */
+    public function index()
+    {
+        return view('profile.index', ['user' => Auth::user()]);
+    }
+
+    /**
+     * Memutuskan tautan akun Google dari user yang sedang login.
+     */
+    public function disconnectGoogle()
+    {
+        $user = Auth::user();
+        $user->google_id = null;
+        $user->google_email = null;
+        $user->google_access_token = null;
+        $user->google_refresh_token = null;
+        $user->google_token_expires_at = null;
+        $user->save();
+
+        return back()->with('success', 'Tautan Google telah diputus.');
+    }
+
+    /**
      * Menampilkan form kelengkapan profil.
      * Halaman ini wajib bagi pengguna baru (misal via login Google) yang datanya belum lengkap (NIP, peran, sekolah).
      */
@@ -79,8 +103,8 @@ class ProfileController extends Controller
         $rules['teacher_type'] = [$teacherTypeRule, Rule::in($teacherTypes)];
 
         $selectedType = $request->input('teacher_type');
-        $subjectRequired = $selectedType === 'subject' && ($requiresTeacherMeta || $selectedType);
-        $classRequired = $selectedType === 'class' && ($requiresTeacherMeta || $selectedType);
+        $subjectRequired = $selectedType === 'subject';
+        $classRequired = $selectedType === 'class';
 
         $rules['subject'] = [$subjectRequired ? 'required' : 'nullable', Rule::in($subjects)];
         $rules['class_name'] = [$classRequired ? 'required' : 'nullable', Rule::in($classes)];

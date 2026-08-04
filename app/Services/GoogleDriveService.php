@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\User;
 use Google\Client as GoogleClient;
 use Google\Service\Drive as GoogleDrive;
 use Google\Service\Drive\DriveFile;
@@ -11,6 +12,45 @@ class GoogleDriveService
 {
     protected GoogleClient $client;
     protected GoogleDrive $drive;
+
+    /**
+     * Factory: membuat service untuk user tertentu dan memastikan token valid.
+     * Token hasil refresh otomatis disimpan kembali ke database user.
+     * Mengembalikan null jika user tidak punya token atau refresh gagal.
+     */
+    public static function forUser(?User $user): ?self
+    {
+        if (!$user || empty($user->google_access_token)) {
+            return null;
+        }
+
+        $service = new self($user->google_access_token, $user->google_refresh_token);
+
+        if (!$service->isTokenValid()) {
+            $newToken = $service->getRefreshedToken();
+            if (!$newToken) {
+                return null;
+            }
+            $service->persistTokenFor($user, $newToken);
+        }
+
+        return $service;
+    }
+
+    /**
+     * Menyimpan token (termasuk hasil refresh) ke database user.
+     */
+    public function persistTokenFor(User $user, array $token): void
+    {
+        $user->google_access_token = $token['access_token'] ?? $user->google_access_token;
+        if (!empty($token['expires_in'])) {
+            $user->google_token_expires_at = now()->addSeconds((int) $token['expires_in']);
+        }
+        if (!empty($token['refresh_token'])) {
+            $user->google_refresh_token = $token['refresh_token'];
+        }
+        $user->save();
+    }
 
     /**
      * Constructor.
@@ -188,25 +228,6 @@ class GoogleDriveService
             'name' => $name,
             'mimeType' => 'application/vnd.google-apps.folder',
             'parents' => ['root']
-        ]);
-        $created = $this->drive->files->create($file, ['fields' => 'id']);
-        return $created->id;
-    }
-
-    /**
-     * Membuat folder tanggal (format DD-MM-YYYY) di dalam root folder.
-     */
-    public function ensureDateFolder(string $rootFolderId, string $dateDdMmYyyy): string
-    {
-        $q = sprintf("name='%s' and mimeType='application/vnd.google-apps.folder' and '%s' in parents and trashed=false", addslashes($dateDdMmYyyy), $rootFolderId);
-        $existing = $this->drive->files->listFiles(['q' => $q, 'fields' => 'files(id,name)']);
-        if (!empty($existing->files)) {
-            return $existing->files[0]->id;
-        }
-        $file = new DriveFile([
-            'name' => $dateDdMmYyyy,
-            'mimeType' => 'application/vnd.google-apps.folder',
-            'parents' => [$rootFolderId]
         ]);
         $created = $this->drive->files->create($file, ['fields' => 'id']);
         return $created->id;

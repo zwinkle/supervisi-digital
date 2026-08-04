@@ -4,11 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Invitation;
-use App\Models\Schedule;
 use App\Models\School;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -32,21 +30,20 @@ class DashboardController extends Controller
             ->where('expires_at', '>', now())
             ->count();
             
-        // Simulasi Log Aktivitas Terbaru (untuk keperluan demo UI)
-        // Idealnya nanti diambil dari tabel 'activity_logs' jika sudah diimplementasikan.
+        // Simulasi Log Aktivitas Terbaru dari data nyata (tabel activity_logs belum digunakan secara aktif).
         $recentActivities = [];
-        
+
         // Cek jika ada user baru bergabung
         $latestUser = User::orderBy('created_at', 'desc')->first();
-        if ($latestUser && $latestUser->name !== 'Administrator') {
+        if ($latestUser) {
             $recentActivities[] = [
                 'title' => 'Pengguna Baru',
                 'description' => $latestUser->name . ' terdaftar sebagai pengguna',
                 'time' => $latestUser->created_at->diffForHumans(),
-                'icon' => 'user-plus'
+                'icon' => 'users',
             ];
         }
-        
+
         // Cek sekolah terbaru
         $latestSchool = School::orderBy('created_at', 'desc')->first();
         if ($latestSchool) {
@@ -54,10 +51,10 @@ class DashboardController extends Controller
                 'title' => 'Sekolah Ditambahkan',
                 'description' => $latestSchool->name . ' ditambahkan ke sistem',
                 'time' => $latestSchool->created_at->diffForHumans(),
-                'icon' => 'buildings'
+                'icon' => 'buildings',
             ];
         }
-        
+
         // Cek undangan terbaru
         $latestInvitation = Invitation::orderBy('created_at', 'desc')->first();
         if ($latestInvitation) {
@@ -65,37 +62,10 @@ class DashboardController extends Controller
                 'title' => 'Undangan Dikirim',
                 'description' => 'Undangan dikirim ke ' . $latestInvitation->email,
                 'time' => $latestInvitation->created_at->diffForHumans(),
-                'icon' => 'mail'
+                'icon' => 'mail',
             ];
         }
-        
-        // Placeholder / Data Dummy jika aktivitas masih sepi (agar tampilan tidak kosong melompong)
-        if (count($recentActivities) < 3) {
-            // Placeholder user
-            $recentActivities[] = [
-                'title' => 'Pengguna Baru',
-                'description' => 'Budi Santoso terdaftar sebagai guru',
-                'time' => '2 jam yang lalu',
-                'icon' => 'user-plus'
-            ];
-            
-            // Placeholder jadwal
-            $recentActivities[] = [
-                'title' => 'Jadwal Dibuat',
-                'description' => '5 sesi supervisi baru dijadwalkan',
-                'time' => '5 jam yang lalu',
-                'icon' => 'calendar'
-            ];
-            
-            // Placeholder undangan
-            $recentActivities[] = [
-                'title' => 'Undangan Dikirim',
-                'description' => '3 undangan guru dikirim',
-                'time' => '1 hari yang lalu',
-                'icon' => 'mail'
-            ];
-        }
-        
+
         // Batasi hanya 3 aktivitas
         $recentActivities = array_slice($recentActivities, 0, 3);
         

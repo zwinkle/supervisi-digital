@@ -7,11 +7,8 @@ use App\Models\Invitation;
 use App\Models\School;
 use App\Support\TeacherOptions;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Mail;
-use App\Mail\InviteMail;
 
 class InvitationController extends Controller
 {
@@ -28,7 +25,7 @@ class InvitationController extends Controller
 
         // Terapkan filter hanya jika ada pencarian
         if ($q && trim($q) !== '') {
-            $query->where('email', 'LIKE', '%' . $q . '%');
+            $query->where('email', 'LIKE', '%' . $this->escapeLike($q) . '%');
         }
 
         // Filter berdasarkan status
@@ -150,11 +147,18 @@ class InvitationController extends Controller
             'teacher_class' => $teacherClass,
         ]);
 
-        $signedUrl = URL::temporarySignedRoute('invites.accept.show', $expiresAt, ['token' => $token]);
-
-        // Tidak mengirim email otomatis. Admin dapat membagikan link manual.
+        // Link undangan ditampilkan di daftar undangan (partials/results).
         return redirect()->route('admin.users.index')
-            ->with('success', 'Undangan berhasil dibuat untuk '.$data['email']);
+            ->with('success', 'Undangan berhasil dibuat untuk ' . $data['email'])
+            ->with('info', 'Salin link undangan dari daftar undangan untuk dibagikan.');
+    }
+
+    /**
+     * Meng-escape karakter wildcard LIKE (% dan _) pada input pencarian.
+     */
+    protected function escapeLike(string $value): string
+    {
+        return addcslashes($value, '%_\\');
     }
 
     /**

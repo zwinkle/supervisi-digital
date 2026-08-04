@@ -37,9 +37,6 @@
                     <input type="checkbox" name="remember" class="h-4 w-4 rounded border-slate-300 text-indigo-500 focus:ring-indigo-300" />
                     Ingat saya
                 </label>
-                @if (Route::has('password.request'))
-                    <a href="{{ route('password.request') }}" class="font-semibold text-indigo-500 transition-all duration-300 ease-in-out hover:text-indigo-600">Lupa kata sandi?</a>
-                @endif
             </div>
             <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-200/70 transition-all duration-300 ease-in-out hover:opacity-90">Masuk</button>
             <div class="flex items-center gap-3 text-xs text-slate-400">

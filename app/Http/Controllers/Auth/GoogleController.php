@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 
@@ -28,7 +29,7 @@ class GoogleController extends Controller
 
         $scopes = Config::get('services.google.scopes', []);
         $redirectUrl = Config::get('services.google.redirect');
-        Log::info('Google OAuth redirect URL', ['redirect' => $redirectUrl, 'scopes' => $scopes]);
+        Log::debug('Google OAuth redirect URL', ['redirect' => $redirectUrl, 'scopes' => $scopes]);
         
         // Meminta akses 'offline' untuk mendapatkan Refresh Token
         // 'prompt' => 'consent' memaksa user menyetujui ulang agar refresh token rilis kembali
@@ -108,17 +109,45 @@ class GoogleController extends Controller
             // 2. Jika tidak ketemu ID, cari berdasarkan Email (antisipasi user lama atau hasil invite admin)
             if (!$user) {
                 $user = User::where('email', $googleUser->getEmail())->first();
-                
+
                 if ($user) {
                     // Ketemu via Email -> Artinya user sudah didaftarkan admin/diinvite sebelumnya.
                     // Hubungkan akun ini dengan Google ID sekarang agar login berikutnya lebih cepat.
                     $user->google_id = $googleUser->getId();
                 } else {
-                    // 3. Tidak ketemu ID maupun Email -> Register Otomatis User Baru
-                    // (Berguna jika sistem diizinkan mendaftar mandiri, meski saat ini umumnya invite-only)
+                    // 3. Tidak ketemu ID maupun Email -> Cek apakah email ini punya undangan yang masih aktif.
+                    // Sistem ini invite-only: user baru hanya boleh dibuat jika ada undangan tertunda untuk email tersebut.
+                    $invite = \App\Models\Invitation::where('email', $googleUser->getEmail())
+                        ->whereNull('used_at')
+                        ->where(function ($q) {
+                            $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                        })
+                        ->latest()
+                        ->first();
+
+                    if (!$invite) {
+                        Log::warning('Google login blocked: email tanpa undangan', ['email' => $googleUser->getEmail()]);
+                        return redirect()->route('login')
+                            ->withErrors(['email' => 'Akun Google ini belum terdaftar. Silakan hubungi admin untuk mendapatkan undangan.']);
+                    }
+
+                    // 4. Email terundang -> Register otomatis user baru sekaligus "mengonsumsi" undangan
+                    // (menempelkan sekolah & metadata guru sesuai isi undangan).
                     $user = new User();
                     $user->email = $googleUser->getEmail();
                     $user->google_id = $googleUser->getId();
+                    $user->is_admin = $invite->role === 'admin';
+
+                    if ($invite->role === 'teacher') {
+                        if (Schema::hasColumn('users', 'teacher_type')) {
+                            $user->teacher_type = $invite->teacher_type;
+                        }
+                        if ($invite->teacher_type === 'subject') {
+                            $user->subject = $invite->teacher_subject;
+                        } elseif ($invite->teacher_type === 'class') {
+                            $user->class_name = $invite->teacher_class;
+                        }
+                    }
                 }
             }
             
@@ -141,6 +170,22 @@ class GoogleController extends Controller
             }
             
             $user->save();
+
+            // Jika user baru lahir dari undangan, lampirkan sekolah sesuai undangan
+            // dan tandai undangan sudah terpakai (update bersyarat, anti race condition).
+            if (!empty($invite)) {
+                foreach ((array) $invite->school_ids as $sid) {
+                    if ($invite->role === 'supervisor') {
+                        $user->schools()->syncWithoutDetaching([$sid => ['role' => 'supervisor']]);
+                    } elseif ($invite->role === 'teacher') {
+                        $user->schools()->attach((int) $sid, ['role' => 'teacher']);
+                        break; // Guru hanya terikat pada satu sekolah induk
+                    }
+                }
+                \App\Models\Invitation::where('id', $invite->id)
+                    ->whereNull('used_at')
+                    ->update(['used_at' => now()]);
+            }
 
             // Login user ke sesi Laravel
             Auth::login($user, true);

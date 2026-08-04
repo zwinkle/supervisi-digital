@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full scroll-smooth overflow-x-hidden">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ?? 'Supervisi Digital' }}</title>
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -496,6 +496,11 @@
                     icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6"><circle cx="12" cy="12" r="9"></circle><path d="m9 12.5 2.2 2.2 4.3-4.3"></path></svg>',
                     wrapper: 'bg-emerald-50 text-emerald-500',
                 },
+                primary: {
+                    classes: 'from-indigo-500 to-blue-500',
+                    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6"><path d="M10.3 4.3 2.7 18a1.5 1.5 0 0 0 1.3 2.2h16a1.5 1.5 0 0 0 1.3-2.2L13.7 4.3a1.5 1.5 0 0 0-2.6 0z"></path><path d="M12 9.5v4.5"></path><circle cx="12" cy="16.5" r="0.7" fill="currentColor" stroke="none"></circle></svg>',
+                    wrapper: 'bg-indigo-50 text-indigo-500',
+                },
                 info: {
                     classes: 'from-indigo-500 to-blue-500',
                     icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6"><path d="M9.8 15.9 9 18.7l-.8-2.8a4.6 4.6 0 0 0-3.1-3.1L2.4 12l2.7-.8a4.6 4.6 0 0 0 3.1-3.1L9 5.3l.8 2.8a4.6 4.6 0 0 0 3.1 3.1l2.8.8-2.8.8a4.6 4.6 0 0 0-3.1 3.1z"></path><path d="m17 5 1 2.5 2.5 1L18 9l-1 2.5-1-2.5-2.5-1L17 7.5z"></path><path d="m17 14 1 2 2 1-2 1-1 2-1-2-2-1 2-1z"></path></svg>',
@@ -523,15 +528,13 @@
             const openConfirm = (message, variant) => {
                 confirmMessage.textContent = message || 'Apakah Anda yakin ingin melanjutkan?';
                 setConfirmVariant(variant || 'danger');
-                setConfirmVariant(variant || 'danger');
                 confirmModal.classList.remove('hidden');
                 confirmModal.classList.add('flex');
                 
-                // Hide sidebar collapse handle
+                // Sembunyikan tombol collapse sidebar saat modal terbuka
                 const collapseHandle = document.getElementById('sidebar-collapse-handle');
                 if (collapseHandle) {
-                    collapseHandle.style.opacity = '0';
-                    collapseHandle.style.pointerEvents = 'none';
+                    collapseHandle.classList.add('viewer-modal-open');
                 }
             };
 
@@ -542,21 +545,10 @@
                     confirmForm.removeAttribute('data-intercepted');
                     confirmForm = null;
                 }
-                // Show sidebar collapse handle when modal is closed
+                // Tampilkan kembali tombol collapse sidebar
                 const collapseHandle = document.getElementById('sidebar-collapse-handle');
                 if (collapseHandle) {
-                    collapseHandle.classList.remove('confirm-modal-open');
-                    // Ensure it's visible if not in another modal (though here we just remove the specific class)
-                    // But we should use the same logic as viewer modal:
-                    collapseHandle.classList.remove('viewer-modal-open'); // reusing this class or just direct style
-                    // Actually, let's reuse 'viewer-modal-open' or make a generic one.
-                    // The viewer modal logic used 'viewer-modal-open'. Let's use 'modal-open' style opacity:0.
-                    // But existing CSS for #sidebar-collapse-handle.viewer-modal-open uses display: none !important;
-                    // I need to add CSS for confirm-modal-open or reuse viewer-modal-open.
-                    // Let's just use 'viewer-modal-open' for simplicity or add a new rule.
-                    // Better: I will add the CSS rule for 'modal-open' or similar.
-                    collapseHandle.style.opacity = '';
-                    collapseHandle.style.pointerEvents = '';
+                    collapseHandle.classList.remove('viewer-modal-open');
                 }
             };
 

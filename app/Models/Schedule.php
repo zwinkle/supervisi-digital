@@ -71,7 +71,7 @@ class Schedule extends Model
 
     public function submission()
     {
-        return $this->hasOne(Submission::class)->with(['documents.file','videoFile']);
+        return $this->hasOne(Submission::class);
     }
 
     public function notes()
@@ -136,7 +136,9 @@ class Schedule extends Model
      */
     public function hasAllEvaluations(): bool
     {
-        $types = $this->evaluations()->pluck('type')->unique()->all();
+        $types = $this->relationLoaded('evaluations')
+            ? $this->evaluations->pluck('type')->unique()->all()
+            : $this->evaluations()->pluck('type')->unique()->all();
         return in_array('rpp', $types, true)
             && in_array('pembelajaran', $types, true)
             && in_array('asesmen', $types, true);

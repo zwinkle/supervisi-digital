@@ -9,11 +9,12 @@ use App\Models\SubmissionDocument;
 use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class SubmissionController extends Controller
 {
-    /**
     /**
      * Menampilkan halaman upload dokumen.
      * Halaman ini digunakan guru untuk mengunggah RPP, video, dan dokumen pendukung lainnya.
@@ -26,7 +27,7 @@ class SubmissionController extends Controller
             abort(403);
         }
         // Eager load relasi yang diperlukan untuk meminimalisir query database berulang
-        $schedule->loadMissing(['submission.documents.file','submission.videoFile']);
+        $schedule->loadMissing(['submission.documents.file', 'submission.videoFile']);
         return view('submissions.upload', compact('schedule'));
     }
 
@@ -41,7 +42,7 @@ class SubmissionController extends Controller
             abort(403);
         }
 
-        $schedule->loadMissing(['submission.documents.file','submission.videoFile']);
+        $schedule->loadMissing(['submission.documents.file', 'submission.videoFile']);
         $submission = $schedule->submission;
 
         // Daftar kategori dokumen yang harus dilengkapi
@@ -83,34 +84,17 @@ class SubmissionController extends Controller
                         }
 
                         // Jika file tersimpan di Google Drive tapi link view-nya belum ada di database lokal
-                        // Maka kita perlu request ke API Google Drive untuk minta link terbaru & ukuran file
-                        if ($file->google_file_id && (empty($file->web_view_link) || empty($file->extra['size']))) {
-                            if ($user->google_access_token) {
+                        // Maka kita perlu request ke API Google Drive untuk minta link terbaru & ukuran file.
+                        // Pembatasan laju (rate limit): metadata hanya dicoba diambil maksimal sekali per 10 menit
+                        // agar endpoint polling tidak membanjiri API Google.
+                        $needsRemote = $file->google_file_id
+                            && (empty($file->web_view_link) || empty($file->extra['size']))
+                            && !$this->recentlyAttempted($file);
+
+                        if ($needsRemote) {
+                            $drive = $drive ?? GoogleDriveService::forUser($user);
+                            if ($drive) {
                                 try {
-                                    // Inisialisasi Service Google Drive (koneksi ke API)
-                                    $drive = $drive ?? new GoogleDriveService($user->google_access_token, $user->google_refresh_token);
-                                    
-                                    // Cek apakah token masih valid, jika tidak coba refresh
-                                    if (!$drive->isTokenValid()) {
-                                        $newToken = $drive->getRefreshedToken();
-                                        if ($newToken) {
-                                            // Token berhasil diperbarui, simpan ke database user
-                                            $user->google_access_token = $newToken['access_token'];
-                                            if (!empty($newToken['expires_in'])) {
-                                                $user->google_token_expires_at = now()->addSeconds((int) $newToken['expires_in']);
-                                            }
-                                            if (!empty($newToken['refresh_token'])) {
-                                                $user->google_refresh_token = $newToken['refresh_token'];
-                                            }
-                                            $user->save();
-                                        } else {
-                                            // Gagal refresh token, skip file ini
-                                            Log::warning('Gagal refresh token saat ambil info file', ['file_id' => $file->google_file_id]);
-                                            return null; 
-                                        }
-                                    }
-                                    
-                                    // Panggil API Google untuk ambil metadata file (Link View, Ukuran, dll)
                                     $remote = $drive->getFile($file->google_file_id, 'id, name, webViewLink, webContentLink, mimeType, size');
                                     $file->web_view_link = $remote->webViewLink ?? $file->web_view_link;
                                     $file->web_content_link = $remote->webContentLink ?? $file->web_content_link;
@@ -122,7 +106,7 @@ class SubmissionController extends Controller
                                     $file->save(); // Update cache lokal
                                 } catch (\Throwable $e) {
                                     Log::warning('Gagal ambil info file dari Drive', ['error' => $e->getMessage(), 'file_id' => $file->google_file_id]);
-                                    // Lanjut ke file berikutnya meski yang ini gagal
+                                    $this->markAttempted($file);
                                 }
                             }
                         }
@@ -142,49 +126,25 @@ class SubmissionController extends Controller
                 if ($submission->videoFile) {
                     $vid = $submission->videoFile;
                     // Logika serupa: Cek metadata video di Drive jika belum lengkap
-                    if (empty($vid->extra['is_external_link']) && (empty($vid->extra['videoMediaMetadata']) || empty($vid->web_view_link) || empty($vid->extra['size']))) {
-                        if ($user->google_access_token) {
+                    $needsVideoRemote = empty($vid->extra['is_external_link'])
+                        && (empty($vid->extra['videoMediaMetadata']) || empty($vid->web_view_link) || empty($vid->extra['size']))
+                        && !$this->recentlyAttempted($vid);
+
+                    if ($needsVideoRemote) {
+                        $drive = $drive ?? GoogleDriveService::forUser($user);
+                        if ($drive) {
                             try {
-                                $drive = $drive ?? new GoogleDriveService($user->google_access_token, $user->google_refresh_token);
-                                
-                                // Cek dan refresh token jika perlu
-                                if (!$drive->isTokenValid()) {
-                                    $newToken = $drive->getRefreshedToken();
-                                    if ($newToken) {
-                                        $user->google_access_token = $newToken['access_token'];
-                                        if (!empty($newToken['expires_in'])) {
-                                            $user->google_token_expires_at = now()->addSeconds((int) $newToken['expires_in']);
-                                        }
-                                        if (!empty($newToken['refresh_token'])) {
-                                            $user->google_refresh_token = $newToken['refresh_token'];
-                                        }
-                                        $user->save();
-                                        
-                                        // Coba ambil metadata video lagi setelah token baru didapat
-                                        $g = $drive->getFile($vid->google_file_id, 'id, name, webViewLink, webContentLink, mimeType, size, videoMediaMetadata');
-                                        $vid->web_view_link = $g->webViewLink ?? $vid->web_view_link;
-                                        $vid->web_content_link = $g->webContentLink ?? $vid->web_content_link;
-                                        $extra = $vid->extra ?? [];
-                                        if (isset($g->size)) { $extra['size'] = (int)$g->size; }
-                                        if (isset($g->videoMediaMetadata)) { $extra['videoMediaMetadata'] = $g->videoMediaMetadata; }
-                                        $vid->extra = $extra;
-                                        $vid->save();
-                                    } else {
-                                        Log::warning('Gagal refresh token untuk video info', ['file_id' => $vid->google_file_id]);
-                                    }
-                                } else {
-                                    // Token valid, langsung ambil metadata
-                                    $g = $drive->getFile($vid->google_file_id, 'id, name, webViewLink, webContentLink, mimeType, size, videoMediaMetadata');
-                                    $vid->web_view_link = $g->webViewLink ?? $vid->web_view_link;
-                                    $vid->web_content_link = $g->webContentLink ?? $vid->web_content_link;
-                                    $extra = $vid->extra ?? [];
-                                    if (isset($g->size)) { $extra['size'] = (int)$g->size; }
-                                    if (isset($g->videoMediaMetadata)) { $extra['videoMediaMetadata'] = $g->videoMediaMetadata; }
-                                    $vid->extra = $extra;
-                                    $vid->save();
-                                }
+                                $g = $drive->getFile($vid->google_file_id, 'id, name, webViewLink, webContentLink, mimeType, size, videoMediaMetadata');
+                                $vid->web_view_link = $g->webViewLink ?? $vid->web_view_link;
+                                $vid->web_content_link = $g->webContentLink ?? $vid->web_content_link;
+                                $extra = $vid->extra ?? [];
+                                if (isset($g->size)) { $extra['size'] = (int)$g->size; }
+                                if (isset($g->videoMediaMetadata)) { $extra['videoMediaMetadata'] = $g->videoMediaMetadata; }
+                                $vid->extra = $extra;
+                                $vid->save();
                             } catch (\Throwable $e) {
                                 Log::warning('Gagal ambil info video dari Drive', ['error' => $e->getMessage(), 'file_id' => $vid->google_file_id]);
+                                $this->markAttempted($vid);
                             }
                         }
                     }
@@ -200,12 +160,32 @@ class SubmissionController extends Controller
             }
         } catch (\Throwable $e) {
             // Abaikan error global di blok ini agar return JSON tetap jalan
+            Log::warning('Submission status error', ['error' => $e->getMessage()]);
         }
 
         return response()->json($data);
     }
 
+    /**
+     * Cek apakah metadata Drive baru saja dicoba diambil (dalam 10 menit terakhir).
+     * Mencegah pemanggilan berulang ke Google API pada setiap polling.
+     */
+    protected function recentlyAttempted(File $file): bool
+    {
+        $attempt = $file->extra['last_meta_attempt_at'] ?? null;
+        return $attempt !== null && now()->timestamp - (int) $attempt < 600;
+    }
 
+    /**
+     * Catat waktu percobaan pengambilan metadata Drive terakhir.
+     */
+    protected function markAttempted(File $file): void
+    {
+        $extra = $file->extra ?? [];
+        $extra['last_meta_attempt_at'] = now()->timestamp;
+        $file->extra = $extra;
+        $file->save();
+    }
 
     /**
      * Menangani proses upload file atau penyimpanan link video.
@@ -250,7 +230,7 @@ class SubmissionController extends Controller
             switch ($code) {
                 case UPLOAD_ERR_INI_SIZE:
                 case UPLOAD_ERR_FORM_SIZE:
-                    return 'Ukuran file terlalu besar. Harap perbesar batas upload sever atau kompres file Anda.';
+                    return 'Ukuran file terlalu besar. Harap perbesar batas upload server atau kompres file Anda.';
                 case UPLOAD_ERR_PARTIAL:
                     return 'Proses upload terputus. Silakan coba lagi.';
                 case UPLOAD_ERR_NO_FILE:
@@ -347,45 +327,22 @@ class SubmissionController extends Controller
         try {
             $drive = null;
             $dateFolderId = null;
-            $tokenRefreshed = false;
 
             if ($needsDrive) {
-                try {
-                    // Inisialisasi koneksi ke Google Drive
-                    $drive = new GoogleDriveService($user->google_access_token, $user->google_refresh_token);
-                    
-                    // Cek validitas token dan refresh otomatis jika expired
-                    if (!$drive->isTokenValid()) {
-                        $newToken = $drive->getRefreshedToken();
-                        if ($newToken) {
-                            $user->google_access_token = $newToken['access_token'];
-                            if (!empty($newToken['expires_in'])) {
-                                $user->google_token_expires_at = now()->addSeconds((int) $newToken['expires_in']);
-                            }
-                            if (!empty($newToken['refresh_token'])) {
-                                $user->google_refresh_token = $newToken['refresh_token'];
-                            }
-                            $user->save();
-                            $tokenRefreshed = true;
-                        } else {
-                            // Jika refresh gagal (misal akses dicabut user), minta login ulang
-                            return back()->withErrors(['google' => 'Token Google telah expired dan tidak dapat diperbarui. Silakan logout dari Google di halaman profil dan login kembali.'])->withInput();
-                        }
-                    }
-                    
-                    // Siapkan folder tujuan di Google Drive
-                    // Format nama folder: "[Nama Jadwal] - [Tanggal]"
-                    $rootId = $drive->ensureRootFolder();
-                    $dateStr = $schedule->date->format('d-m-Y');
-                    $rawTitle = $schedule->title ?: 'Sesi Supervisi';
-                    $cleanTitle = preg_replace('/[\\\\\/]/', '-', $rawTitle);
-                    $cleanTitle = trim(preg_replace('/\s+/', ' ', $cleanTitle));
-                    $folderName = $cleanTitle . ' - ' . $dateStr;
-                    $dateFolderId = $drive->ensureChildFolder($rootId, $folderName);
-                } catch (\Throwable $e) {
-                    Log::error('Failed to initialize Drive service', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
-                    return back()->withErrors(['upload' => 'Gagal menghubungkan ke Google Drive. Token mungkin sudah expired. Silakan logout dari Google di halaman profil dan login kembali.'])->withInput();
+                $drive = GoogleDriveService::forUser($user);
+                if (!$drive) {
+                    return back()->withErrors(['google' => 'Token Google telah expired dan tidak dapat diperbarui. Silakan logout dari Google di halaman profil dan login kembali.'])->withInput();
                 }
+
+                // Siapkan folder tujuan di Google Drive
+                // Format nama folder: "[Nama Jadwal] - [Tanggal]"
+                $rootId = $drive->ensureRootFolder();
+                $dateStr = $schedule->date->format('d-m-Y');
+                $rawTitle = $schedule->title ?: 'Sesi Supervisi';
+                $cleanTitle = preg_replace('/[\\\\\/]/', '-', $rawTitle);
+                $cleanTitle = trim(preg_replace('/\s+/', ' ', $cleanTitle));
+                $folderName = $cleanTitle . ' - ' . $dateStr;
+                $dateFolderId = $drive->ensureChildFolder($rootId, $folderName);
             }
 
             $newFileRecords = [];
@@ -399,11 +356,11 @@ class SubmissionController extends Controller
                 /** @var \Illuminate\Http\UploadedFile $docFile */
                 $docFile = $payload['file'];
                 $category = $payload['category'];
-                
+
                 // Baca konten file dan upload ke Drive
                 $contents = file_get_contents($docFile->getRealPath());
                 $meta = $drive->uploadFile($dateFolderId, $docFile->getClientOriginalName(), $docFile->getMimeType(), $contents);
-                
+
                 // Hitung jumlah halaman jika PDF (untuk analisa cepat dosen)
                 $pageCount = null;
                 if (strtolower($docFile->getClientOriginalExtension()) === 'pdf') {
@@ -455,15 +412,15 @@ class SubmissionController extends Controller
                 }
 
                 $videoName = 'Video Pembelajaran';
-                // Jika YouTube, coba ambil Judul Video via oEmbed
+                // Jika YouTube, coba ambil Judul Video via oEmbed (dengan timeout agar tidak menggantung)
                 if ($isYoutube && !empty($youtubeMatches[1])) {
                     $videoId = $youtubeMatches[1];
                     $videoName = 'YouTube: ' . $videoId;
                     try {
-                        $oembedUrl = 'https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=' . $videoId . '&format=json';
-                        $response = @file_get_contents($oembedUrl);
-                        if ($response) {
-                            $data = json_decode($response, true);
+                        $oembedUrl = 'https://www.youtube.com/oembed?url=' . urlencode('https://www.youtube.com/watch?v=' . $videoId) . '&format=json';
+                        $response = Http::timeout(3)->get($oembedUrl);
+                        if ($response->successful()) {
+                            $data = $response->json();
                             if (!empty($data['title'])) {
                                 $videoName = $data['title'];
                             }
@@ -503,28 +460,7 @@ class SubmissionController extends Controller
                 $oldVideo = $submission->videoFile;
                 $submission->video_file_id = $videoRecord->id;
                 if ($oldVideo) {
-                    if ($oldVideo->google_file_id && empty($oldVideo->extra['is_external_link'])) {
-                        // Jika video lama adalah file yang DIUPLOAD ke Drive (bukan link), hapus dari Drive juga
-                        if (!$drive && $user->google_access_token) {
-                            try {
-                                $drive = new GoogleDriveService($user->google_access_token, $user->google_refresh_token);
-                            } catch (\Throwable $e) {
-                                Log::error('Failed to initialize Drive for old video deletion', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
-                            }
-                        }
-                        if ($drive) {
-                            try {
-                                $drive->deleteFile($oldVideo->google_file_id);
-                            } catch (\Throwable $e) {
-                                Log::error('Failed to delete old Video from Drive', ['error' => $e->getMessage(), 'file_id' => $oldVideo->google_file_id]);
-                            }
-                        }
-                    }
-                    try {
-                        $oldVideo->delete();
-                    } catch (\Throwable $e) {
-                        Log::error('Failed to delete old Video DB record', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
-                    }
+                    $this->deleteVideoRecordFromDrive($oldVideo, $user, $drive);
                 }
             }
 
@@ -551,20 +487,6 @@ class SubmissionController extends Controller
                 // ignore
             }
 
-            if ($drive) {
-                // Update token jika ada perubahan otomatis dari library Google Client
-                if (!$tokenRefreshed) {
-                    $newToken = $drive->getClient()->getAccessToken();
-                    if (!empty($newToken['access_token'])) {
-                        $user->google_access_token = $newToken['access_token'];
-                        if (!empty($newToken['expires_in'])) {
-                            $user->google_token_expires_at = now()->addSeconds((int) $newToken['expires_in']);
-                        }
-                        $user->save();
-                    }
-                }
-            }
-
             $warningMessage = null;
             if ($oldVideo && $oldVideo->google_file_id && empty($oldVideo->extra['is_external_link']) && !$drive) {
                 $warningMessage = 'Berkas berhasil diunggah, namun video lama mungkin masih ada di Google Drive. Silakan hapus manual jika diperlukan.';
@@ -577,8 +499,29 @@ class SubmissionController extends Controller
         }
     }
 
+    /**
+     * Menghapus record video lama beserta file fisik di Google Drive (jika ada).
+     */
+    protected function deleteVideoRecordFromDrive(File $video, $user, ?GoogleDriveService $drive): void
+    {
+        if ($video->google_file_id && empty($video->extra['is_external_link'])) {
+            $drive = $drive ?? GoogleDriveService::forUser($user);
+            if ($drive) {
+                try {
+                    $drive->deleteFile($video->google_file_id);
+                } catch (\Throwable $e) {
+                    Log::error('Failed to delete old Video from Drive', ['error' => $e->getMessage(), 'file_id' => $video->google_file_id]);
+                }
+            }
+        }
+        try {
+            $video->delete();
+        } catch (\Throwable $e) {
+            Log::error('Failed to delete old Video DB record', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+        }
+    }
 
-        /**
+    /**
      * Menghapus video (link) yang sudah disimpan.
      * Jika video tersimpan sebagai file di Drive (upload), juga akan dihapus dari Drive.
      */
@@ -599,40 +542,18 @@ class SubmissionController extends Controller
         }
 
         $file = $submission->videoFile;
-        $drive = null;
 
         // Jika file ada di Google Drive (bukan external link), coba hapus juga dari Drive
-        if ($file->google_file_id && empty($file->extra['is_external_link']) && $user->google_access_token) {
-            try {
-                $drive = new GoogleDriveService($user->google_access_token, $user->google_refresh_token);
-                
-                // Cek token validitas sebelum delete
-                if (!$drive->isTokenValid()) {
-                    $newToken = $drive->getRefreshedToken();
-                    if ($newToken) {
-                        $user->google_access_token = $newToken['access_token'];
-                        if (!empty($newToken['expires_in'])) {
-                            $user->google_token_expires_at = now()->addSeconds((int) $newToken['expires_in']);
-                        }
-                        if (!empty($newToken['refresh_token'])) {
-                            $user->google_refresh_token = $newToken['refresh_token'];
-                        }
-                        $user->save();
-                    } else {
-                        Log::warning('Gagal refresh token saat hapus video, file tetap ada di Drive', ['file_id' => $file->google_file_id]);
-                        $drive = null;
-                    }
+        if ($file->google_file_id && empty($file->extra['is_external_link'])) {
+            $drive = GoogleDriveService::forUser($user);
+            if ($drive) {
+                try {
+                    $drive->deleteFile($file->google_file_id);
+                } catch (\Throwable $e) {
+                    Log::warning('Gagal menghapus video dari Drive', ['error' => $e->getMessage(), 'file_id' => $file->google_file_id]);
                 }
-                
-                if ($drive) {
-                    try {
-                        $drive->deleteFile($file->google_file_id);
-                    } catch (\Throwable $e) {
-                        Log::warning('Gagal menghapus video dari Drive', ['error' => $e->getMessage(), 'file_id' => $file->google_file_id]);
-                    }
-                }
-            } catch (\Throwable $e) {
-                Log::error('Gagal inisialisasi Drive saat hapus video', ['error' => $e->getMessage()]);
+            } else {
+                Log::warning('Gagal refresh token saat hapus video, file tetap ada di Drive', ['file_id' => $file->google_file_id]);
             }
         }
 
@@ -664,40 +585,18 @@ class SubmissionController extends Controller
         }
 
         $file = $document->file;
-        $drive = null;
 
         // Hapus fisik file di Google Drive
-        if ($file && $file->google_file_id && $user->google_access_token) {
-            try {
-                $drive = new GoogleDriveService($user->google_access_token, $user->google_refresh_token);
-                
-                if (!$drive->isTokenValid()) {
-                    $newToken = $drive->getRefreshedToken();
-                    if ($newToken) {
-                        $user->google_access_token = $newToken['access_token'];
-                        if (!empty($newToken['expires_in'])) {
-                            $user->google_token_expires_at = now()->addSeconds((int) $newToken['expires_in']);
-                        }
-                        if (!empty($newToken['refresh_token'])) {
-                            $user->google_refresh_token = $newToken['refresh_token'];
-                        }
-                        $user->save();
-                    } else {
-                        Log::warning('Gagal refresh token saat hapus dokumen, file tetap di Drive', ['file_id' => $file->google_file_id]);
-                        $drive = null;
-                    }
+        if ($file && $file->google_file_id) {
+            $drive = GoogleDriveService::forUser($user);
+            if ($drive) {
+                try {
+                    $drive->deleteFile($file->google_file_id);
+                } catch (\Throwable $e) {
+                    Log::warning('Gagal menghapus dokumen dari Drive', ['error' => $e->getMessage(), 'file_id' => $file->google_file_id]);
                 }
-                
-                if ($drive) {
-                    try {
-                        $drive->deleteFile($file->google_file_id);
-                    } catch (\Throwable $e) {
-                        Log::warning('Gagal menghapus dokumen dari Drive', ['error' => $e->getMessage(), 'file_id' => $file->google_file_id]);
-                    }
-                }
-            } catch (\Throwable $e) {
-                Log::error('Gagal inisialisasi Drive saat hapus dokumen', ['error' => $e->getMessage()]);
-                $drive = null;
+            } else {
+                Log::warning('Gagal refresh token saat hapus dokumen, file tetap di Drive', ['file_id' => $file->google_file_id]);
             }
         }
 
@@ -714,7 +613,4 @@ class SubmissionController extends Controller
 
         return back()->with('success', 'Berkas berhasil dihapus.');
     }
-
-
-
 }

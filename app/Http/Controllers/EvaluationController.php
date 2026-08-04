@@ -6,7 +6,6 @@ use App\Models\Evaluation;
 use App\Models\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class EvaluationController extends Controller
 {
@@ -43,7 +42,7 @@ class EvaluationController extends Controller
         }
 
         // Ambil struktur instrumen penilaian (pertanyaan & format) yang sesuai dengan tipe
-        list($structure, $kind) = self::structureFor($type);
+        [$structure, $kind] = self::structureFor($type);
         
         // Cek apakah sudah ada penilaian sebelumnya (Mode Edit)
         $existing = Evaluation::where('schedule_id', $schedule->id)
@@ -78,7 +77,7 @@ class EvaluationController extends Controller
         }
 
         // Ambil struktur soal untuk membangun aturan validasi dinamis
-        list($structure, $kind) = $this->structureFor($type);
+        [$structure] = $this->structureFor($type);
 
         $rules = [];
         if ($type === 'pembelajaran') {
@@ -111,10 +110,10 @@ class EvaluationController extends Controller
         }
 
         // Hitung skor akhir dan tentukan predikat
-        list($totalScore, $category) = $this->computeTotals($type, $structure, $breakdown);
+        [$totalScore, $category] = $this->computeTotals($type, $structure, $breakdown);
 
         // Simpan data (Update jika sudah ada)
-        $record = Evaluation::updateOrCreate(
+        Evaluation::updateOrCreate(
             [
                 'schedule_id' => $schedule->id,
                 'teacher_id' => $schedule->teacher_id,

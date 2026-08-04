@@ -12,7 +12,7 @@
             ? route('supervisor.dashboard')
             : ($isTeacher
                 ? route('guru.dashboard')
-                : route('dashboard.index')));
+                : route('profile.index')));
 @endphp
 
 @section('content')

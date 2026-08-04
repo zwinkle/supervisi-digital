@@ -12,7 +12,7 @@
                         @include('layouts.partials.icon', ['name' => 'calendar', 'classes' => 'h-3.5 w-3.5 text-indigo-500'])
                         {{ \Carbon\Carbon::parse($schedule->date)->translatedFormat('d F Y') }}
                     </span>
-                    <span class="inline-flex items-center gap-2 rounded-lg border border-transparent px-3 py-1 text-xs font-semibold text-white {{ $badge['class'] ?? '' }}" style="{{ $badge['inline_css'] ?? '' }}">{{ $badge['text'] }}</span>
+                    <span class="inline-flex items-center gap-2 rounded-lg border border-transparent px-3 py-1 text-xs font-semibold {{ $badge['class'] ?? 'bg-gray-100 text-gray-800' }}">{{ $badge['text'] }}</span>
                 </div>
                 @if ($schedule->school)
                     <div class="inline-flex items-center gap-2 text-xs font-medium text-slate-500">
@@ -86,7 +86,7 @@
                     @endif
 
                     @if (!$schedule->conducted_at && $isDue)
-                        <form action="{{ route('supervisor.schedules.conduct', $schedule) }}" method="post" onsubmit="return confirm('Tandai jadwal sudah dilaksanakan?')">
+                        <form action="{{ route('supervisor.schedules.conduct', $schedule) }}" method="post" class="js-confirm" data-message="Tandai jadwal ini sudah dilaksanakan?" data-variant="success">
                             @csrf
                             <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-emerald-200/70 transition-all duration-300 ease-in-out hover:opacity-90 hover:shadow-lg hover:shadow-emerald-200/50">
                                 @include('layouts.partials.icon', ['name' => 'check', 'classes' => 'h-4 w-4 text-white'])

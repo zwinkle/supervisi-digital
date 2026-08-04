@@ -3,15 +3,12 @@
 namespace App\Http\Controllers\Supervisor;
 
 use App\Http\Controllers\Controller;
-use App\Mail\InviteMail;
 use App\Models\Invitation;
 use App\Models\School;
 use App\Support\TeacherOptions;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Mail;
 
 class InvitationController extends Controller
 {
@@ -38,7 +35,7 @@ class InvitationController extends Controller
 
         // Terapkan filter pencarian email
         if ($q && trim($q) !== '') {
-            $query->where('email', 'LIKE', '%' . $q . '%');
+            $query->where('email', 'LIKE', '%' . $this->escapeLike($q) . '%');
         }
 
         // Terapkan filter status (active, used, expired)
@@ -143,12 +140,17 @@ class InvitationController extends Controller
             'teacher_class' => $teacherClass ?? null,
         ]);
 
-        // Generate signed url (untuk referensi jika perlu, meski tidak dikirim email)
-        $signedUrl = URL::temporarySignedRoute('invites.accept.show', $expiresAt, ['token' => $token]);
-
         return redirect()->route('supervisor.invitations.index')
-            ->with('success', 'Undangan berhasil dibuat untuk '.$data['email'])
-            ->with('info', 'Link undangan tersedia pada daftar undangan.');
+            ->with('success', 'Undangan berhasil dibuat untuk ' . $data['email'])
+            ->with('info', 'Salin link undangan dari daftar undangan untuk dibagikan.');
+    }
+
+    /**
+     * Meng-escape karakter wildcard LIKE (% dan _) pada input pencarian.
+     */
+    protected function escapeLike(string $value): string
+    {
+        return addcslashes($value, '%_\\');
     }
 
     /**

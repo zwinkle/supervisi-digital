@@ -103,7 +103,7 @@
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
                                     @if(!empty($file?->web_view_link))
-                                        <a target="_blank" href="{{ $file->web_view_link }}" class="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-indigo-600 transition-all duration-300 ease-in-out hover:bg-indigo-100">
+                                        <a target="_blank" rel="noopener noreferrer" href="{{ $file->web_view_link }}" class="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-indigo-600 transition-all duration-300 ease-in-out hover:bg-indigo-100">
                                             @include('layouts.partials.icon', ['name' => 'external-link', 'classes' => 'h-3.5 w-3.5'])
                                             Lihat
                                         </a>
@@ -152,7 +152,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-2 text-xs font-semibold" data-video-actions>
                 @if($videoFile && $videoFile->web_view_link)
-                    <a id="video-view" target="_blank" href="{{ $videoFile->web_view_link }}" class="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-indigo-600 transition-all duration-300 ease-in-out hover:bg-indigo-100">
+                    <a id="video-view" target="_blank" rel="noopener noreferrer" href="{{ $videoFile->web_view_link }}" class="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-indigo-600 transition-all duration-300 ease-in-out hover:bg-indigo-100">
                         @include('layouts.partials.icon', ['name' => 'external-link', 'classes' => 'h-3.5 w-3.5'])
                         Lihat
                     </a>
@@ -333,6 +333,13 @@
             return m+':'+s+' menit';
         }
 
+        // Escape HTML untuk mencegah stored XSS saat nama file dirender via innerHTML
+        function esc(value){
+            return String(value ?? '').replace(/[&<>"']/g, function(c){
+                return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+            });
+        }
+
         function renderDocuments(category, docs){
             const container = document.querySelector('[data-doc-list="'+category+'"]');
             const emptyState = document.querySelector('[data-doc-empty="'+category+'"]');
@@ -345,16 +352,16 @@
             }
             const rows = docs.map(doc => {
                 const viewBtn = doc.webViewLink
-                    ? '<a target="_blank" href="' + doc.webViewLink + '" class="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-indigo-600 transition-all duration-300 ease-in-out hover:bg-indigo-100">Lihat</a>'
+                    ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(doc.webViewLink) + '" class="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-indigo-600 transition-all duration-300 ease-in-out hover:bg-indigo-100">Lihat</a>'
                     : '<span class="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-200 px-3 py-1.5 text-slate-400" data-doc-processing="true">Sinkronisasi...</span>';
                 let deleteBtn = '';
                 if (CAN_EDIT) {
                     const url = deleteUrlTemplate.replace('__DOC__', doc.id);
-                    const docKind = (CATEGORY_LABELS[category] || 'Dokumen') + ': ' + doc.name;
+                    const docKind = esc((CATEGORY_LABELS[category] || 'Dokumen') + ': ' + doc.name);
                     deleteBtn = '<form action="' + url + '" method="post" class="delete-form inline-flex items-center" data-kind="' + docKind + '">' + csrfField + deleteMethod + '<button type="button" class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-rose-600 transition-all duration-300 ease-in-out hover:bg-rose-100 js-open-delete">Hapus</button></form>';
                 }
-                const pageMeta = doc.pageCount ? '<span class="mx-1 text-slate-400" aria-hidden="true">|</span>' + doc.pageCount + ' halaman' : '';
-                const docName = doc.name || 'Tanpa nama';
+                const pageMeta = doc.pageCount ? '<span class="mx-1 text-slate-400" aria-hidden="true">|</span>' + esc(doc.pageCount) + ' halaman' : '';
+                const docName = esc(doc.name || 'Tanpa nama');
                 return '<div class="flex flex-col gap-2 rounded-xl border border-white/60 bg-white px-4 py-3 shadow-sm shadow-slate-200"><div><p class="text-sm font-semibold text-slate-900 break-words">' + docName + '</p><p class="text-xs text-slate-500 flex items-center gap-1">' + fmtSize(doc.size) + pageMeta + '</p></div><div class="flex flex-wrap items-center gap-2 text-xs font-semibold">' + viewBtn + deleteBtn + '</div></div>';
             }).join('');
             container.innerHTML = rows;
@@ -404,6 +411,7 @@
                     const link = document.createElement('a');
                     link.id = 'video-view';
                     link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
                     link.className = 'inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-indigo-600 transition-all duration-300 ease-in-out hover:bg-indigo-100';
                     link.textContent = 'Lihat';
                     if(actions){ actions.prepend(link); }
@@ -418,25 +426,30 @@
         }
 
 
+        let pollCount = 0;
+        const MAX_POLLS = 60; // Berhenti polling setelah 60x (~3 menit) agar tidak membebani server selamanya
+
         function apply(){
             if (!statusUrl) return;
+            pollCount++;
             
             fetch(statusUrl, {headers:{'X-Requested-With':'XMLHttpRequest'}})
-                .then(r=>r.json())
+                .then(r=>{
+                    if(!r.ok){ throw new Error('HTTP '+r.status); }
+                    return r.json();
+                })
                 .then(d=>{
                     if(d.documents){
                         Object.keys(d.documents).forEach(key => renderDocuments(key, d.documents[key] || []));
                     }
                     if(d.video){ updateVideo(d.video); }
                 })
-                .catch((err)=>{
-                    console.error('Error fetching status:', err);
-                })
+                .catch((err)=>{ console.error('Error fetching status:', err); })
                 .finally(()=>{
                     const docLists = Array.from(document.querySelectorAll('[data-doc-list]'));
                     const hasProcessing = docLists.some(list => list.dataset.hasProcessing === 'true');
                     const videoProcessing = !!document.getElementById('video-processing');
-                    if(hasProcessing || videoProcessing){ setTimeout(apply, 3000); }
+                    if((hasProcessing || videoProcessing) && pollCount < MAX_POLLS){ setTimeout(apply, 3000); }
                 });
         }
         apply();

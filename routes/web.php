@@ -8,9 +8,6 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SubmissionController;
 use App\Models\Schedule;
 use App\Models\School;
-use App\Models\User;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\DB;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -23,10 +20,9 @@ Route::get('/docs/terms-of-service', [\App\Http\Controllers\DocsController::clas
 
 // Email/password authentication
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
-// Disable open registration (invite-only)
-// Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-// Route::post('/register', [AuthController::class, 'register'])->name('register.attempt');
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware('throttle:5,1') // Mencegah brute-force: maks 5 percobaan per menit
+    ->name('login.attempt');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/auth/google/redirect', [GoogleController::class, 'redirect'])->name('google.redirect');
@@ -36,7 +32,7 @@ Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->name
 Route::get('/invites/accept', [\App\Http\Controllers\Auth\InviteController::class, 'show'])
     ->name('invites.accept.show')->middleware('signed');
 Route::post('/invites/accept', [\App\Http\Controllers\Auth\InviteController::class, 'store'])
-    ->name('invites.accept.store')->middleware('signed');
+    ->middleware(['signed', 'throttle:10,1'])->name('invites.accept.store');
 
 // Profile completion for teachers on first login
 Route::middleware('auth')->group(function () {
@@ -44,21 +40,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/profile/complete', [ProfileController::class, 'storeComplete'])->name('profile.complete.store');
 
     // Simple profile page for Google linking
-    Route::get('/profile', function () {
-        $user = Auth::user();
-        return view('profile.index', compact('user'));
-    })->name('profile.index');
-    Route::post('/profile/disconnect-google', function () {
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
-        $user->google_id = null;
-        $user->google_email = null;
-        $user->google_access_token = null;
-        $user->google_refresh_token = null;
-        $user->google_token_expires_at = null;
-        $user->save();
-        return back()->with('success', 'Tautan Google telah diputus.');
-    })->name('profile.google.disconnect');
+    Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');
+    Route::post('/profile/disconnect-google', [ProfileController::class, 'disconnectGoogle'])
+        ->name('profile.google.disconnect');
 
     // ADMIN routes
     Route::prefix('admin')->middleware('is_admin')->group(function () {
@@ -66,27 +50,21 @@ Route::middleware('auth')->group(function () {
 
         // Users list/edit/deactivate
         Route::get('/users', [\App\Http\Controllers\Admin\UserController::class, 'index'])->name('admin.users.index');
+        Route::get('/users/create', [\App\Http\Controllers\Admin\UserController::class, 'create'])->name('admin.users.create');
+        Route::post('/users', [\App\Http\Controllers\Admin\UserController::class, 'store'])->name('admin.users.store');
         Route::get('/users/{user}/edit', [\App\Http\Controllers\Admin\UserController::class, 'edit'])->name('admin.users.edit');
         Route::post('/users/{user}', [\App\Http\Controllers\Admin\UserController::class, 'update'])->name('admin.users.update');
         Route::post('/users/{user}/deactivate', [\App\Http\Controllers\Admin\UserController::class, 'deactivate'])->name('admin.users.deactivate');
         Route::post('/users/{user}/activate', [\App\Http\Controllers\Admin\UserController::class, 'activate'])->name('admin.users.activate');
         Route::delete('/users/{user}', [\App\Http\Controllers\Admin\UserController::class, 'destroy'])->name('admin.users.destroy');
 
-        // Schools index
+        // Schools
         Route::get('/schools', [\App\Http\Controllers\Admin\SchoolController::class, 'index'])->name('admin.schools.index');
-
-        // Add School (controller)
         Route::get('/schools/create', [\App\Http\Controllers\Admin\SchoolController::class, 'create'])->name('admin.schools.create');
         Route::post('/schools', [\App\Http\Controllers\Admin\SchoolController::class, 'store'])->name('admin.schools.store');
-
-        // Edit/Delete School
         Route::get('/schools/{school}/edit', [\App\Http\Controllers\Admin\SchoolController::class, 'edit'])->name('admin.schools.edit');
         Route::post('/schools/{school}', [\App\Http\Controllers\Admin\SchoolController::class, 'update'])->name('admin.schools.update');
         Route::delete('/schools/{school}', [\App\Http\Controllers\Admin\SchoolController::class, 'destroy'])->name('admin.schools.destroy');
-
-        // Add User (disabled, invite-only)
-        // Route::get('/users/create', [\App\Http\Controllers\Admin\UserController::class, 'create'])->name('admin.users.create');
-        // Route::post('/users', [\App\Http\Controllers\Admin\UserController::class, 'store'])->name('admin.users.store');
 
         // Invitations (admin)
         Route::get('/invitations', [\App\Http\Controllers\Admin\InvitationController::class, 'index'])->name('admin.invitations.index');
@@ -116,7 +94,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // SUPERVISOR routes
-    Route::prefix('supervisor')->middleware(['is_supervisor','requires_google_linked'])->group(function () {
+    Route::prefix('supervisor')->middleware(['is_supervisor', 'requires_google_linked'])->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\Supervisor\DashboardController::class, 'index'])->name('supervisor.dashboard');
 
         // Schedules (controller)
@@ -146,7 +124,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/schedules/{schedule}', [\App\Http\Controllers\Supervisor\ScheduleController::class, 'update'])->name('supervisor.schedules.update');
         Route::delete('/schedules/{schedule}', [\App\Http\Controllers\Supervisor\ScheduleController::class, 'destroy'])->name('supervisor.schedules.destroy');
 
-        // Create Teacher (controller)
+        // Teachers (read-only)
         Route::get('/users', [\App\Http\Controllers\Supervisor\UserController::class, 'index'])->name('supervisor.users.index');
 
         // Invitations (supervisor)
@@ -178,7 +156,7 @@ if (app()->environment('local')) {
             $school = School::create(['name' => 'Sekolah Contoh']);
         }
         // Attach user as teacher if not yet
-        if (!$user->schools()->wherePivot('role','teacher')->exists()) {
+        if (!$user->schools()->wherePivot('role', 'teacher')->exists()) {
             $user->schools()->attach($school->id, ['role' => 'teacher']);
         }
         $schedule = Schedule::create([
@@ -189,6 +167,6 @@ if (app()->environment('local')) {
             'status' => 'scheduled',
             'title' => 'Sesi Supervisi Contoh',
         ]);
-        return redirect()->route('schedules.mine')->with('success', 'Sample schedule created: #'.$schedule->uuid);
+        return redirect()->route('guru.schedules')->with('success', 'Jadwal contoh dibuat: #' . $schedule->uuid);
     });
 }

@@ -104,8 +104,6 @@ class UserController extends Controller
         }
         $user->save();
 
-        $user->save();
-
         // Hubungkan pengguna dengan sekolah sesuai perannya (Pivot Table)
         if ($data['role'] === 'supervisor') {
             // Supervisor bisa diassign ke banyak sekolah

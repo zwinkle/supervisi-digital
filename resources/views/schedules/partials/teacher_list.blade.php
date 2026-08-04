@@ -12,7 +12,7 @@
                         @include('layouts.partials.icon', ['name' => 'calendar', 'classes' => 'h-3.5 w-3.5 text-indigo-500'])
                         {{ \Carbon\Carbon::parse($schedule->date)->translatedFormat('d F Y') }}
                     </span>
-                    <span class="inline-flex items-center gap-2 rounded-lg border border-transparent px-3 py-1 text-xs font-semibold text-white {{ $badge['class'] ?? '' }}" style="{{ $badge['inline_css'] ?? '' }}">{{ $badge['text'] }}</span>
+                    <span class="inline-flex items-center gap-2 rounded-lg border border-transparent px-3 py-1 text-xs font-semibold {{ $badge['class'] ?? 'bg-gray-100 text-gray-800' }}">{{ $badge['text'] }}</span>
                 </div>
                 @if ($schedule->school)
                     <div class="inline-flex items-center gap-2 text-xs font-medium text-slate-500">

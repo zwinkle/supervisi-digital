@@ -441,10 +441,20 @@ function handleMethodChange(method) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'X-CSRF-TOKEN': '{{ csrf_token() }}'
+      'X-CSRF-TOKEN': '{{ csrf_token() }}',
+      'Accept': 'application/json'
     },
     body: JSON.stringify({ evaluation_method: method })
-  });
+  })
+    .then(function(response) {
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status);
+      }
+    })
+    .catch(function(error) {
+      console.error('Gagal menyimpan metode penilaian:', error);
+      alert('Gagal menyimpan metode penilaian. Muat ulang halaman lalu coba lagi.');
+    });
 }
 
 function updateRadioStyling(selectedMethod) {
