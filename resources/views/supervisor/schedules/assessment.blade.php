@@ -58,7 +58,11 @@
         @if($isEvaluationComplete)
           <a href="{{ route('supervisor.schedules.export', $schedule) }}" class="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 shadow-sm shadow-emerald-100/70 transition-all duration-300 ease-in-out hover:border-emerald-300 hover:bg-emerald-100">
             @include('layouts.partials.icon', ['name' => 'download', 'classes' => 'h-4 w-4 text-emerald-600'])
-            Ekspor
+            Ekspor PDF
+          </a>
+          <a href="{{ route('supervisor.schedules.export-excel', $schedule) }}" class="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 shadow-sm shadow-emerald-100/70 transition-all duration-300 ease-in-out hover:border-emerald-300 hover:bg-emerald-100">
+            @include('layouts.partials.icon', ['name' => 'download', 'classes' => 'h-4 w-4 text-emerald-600'])
+            Ekspor Excel
           </a>
         @else
           <button disabled class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-400 cursor-not-allowed">

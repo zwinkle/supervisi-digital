@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Supervisor;
 
 use App\Http\Controllers\Controller;
+use App\Exports\TeachersExport;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -69,5 +70,20 @@ class UserController extends Controller
             'teachers' => $teachers,
             'q' => $q,
         ]);
+    }
+
+    /**
+     * Export daftar guru (di sekolah yang diawasi) ke Excel.
+     */
+    public function export(Request $request)
+    {
+        $user = $request->user();
+        $schoolIds = $user->schools()->where('school_user.role', 'supervisor')->pluck('schools.id');
+
+        $teachers = User::whereHas('schools', function ($q) use ($schoolIds) {
+            $q->whereIn('schools.id', $schoolIds)->where('school_user.role', 'teacher');
+        })->orderBy('name')->get();
+
+        return (new TeachersExport($teachers))->download('daftar-guru.xlsx');
     }
 }

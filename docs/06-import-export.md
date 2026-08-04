@@ -1,144 +1,111 @@
 # Import & Export Data (Excel / CSV)
 
-Ringkasan jujur kondisi saat ini + format yang sudah disiapkan di kode + panduan
-aktivasi export Excel.
+Fitur import/export **aktif penuh** (Maatwebsite/Excel + PhpSpreadsheet terinstall di image).
 
 ---
 
-## 1. Apa yang SUDAH Berfungsi Sekarang
+## 1. Export — Tersedia & Aktif
 
-| Keluaran | Format | Siapa | Cara |
-|----------|--------|-------|------|
-| Laporan penilaian per jadwal | **PDF** (Dompdf) | Supervisor & Guru | `GET /supervisor/schedules/{s}/export` · `GET /guru/schedules/{s}/export` |
-| File hasil evaluasi (unggahan supervisor) | PDF/DOC/DOCX | Supervisor & Guru | upload di assessment → unduh via route download-evaluation |
-| Data tersimpan di database | PostgreSQL | – | sumber kebenaran |
+| Fitur | Format | Route | Siapa |
+|-------|--------|-------|-------|
+| Laporan penilaian per jadwal (rincian per item) | **XLSX** | `GET /supervisor/schedules/{s}/export-excel` | Supervisor |
+| Laporan penilaian per jadwal | **PDF** | `GET /supervisor/schedules/{s}/export` | Supervisor & Guru |
+| Rekap seluruh jadwal + nilai | **XLSX** | `GET /supervisor/schedules/export-all` | Supervisor |
+| Daftar guru di sekolah yang diawasi | **XLSX** | `GET /supervisor/users/export` | Supervisor |
+| Daftar semua pengguna | **XLSX** | `GET /admin/users/export` | Admin |
+| Daftar semua sekolah | **XLSX** | `GET /admin/schools/export` | Admin |
 
-**Import data: belum ada fitur import** (tidak ada route/controller import Excel/CSV
-di kode saat ini). Menambah guru/sekolah dilakukan lewat form/undangan (lihat
-[struktur data §3–4](./05-struktur-data.md)).
+Semua export divalidasi kepemilikan (`abort(403)` jika bukan pemilik data).
 
----
+### 1.1 Format Rekap Jadwal (`export-all`)
+Kolom per baris: No, Tanggal, Judul, Kelas, Guru, NIP, Sekolah, Status,
+Tanggal Dinilai, Metode, **Skor RPP**, **Skor Pembelajaran**, **Skor Asesmen**,
+Predikat RPP, Predikat Pembelajaran, Predikat Asesmen, File Hasil.
+Skor diambil dari nilai instrumen (`evaluations.total_score`); jika belum ada
+memakai skor manual (`schedules.manual_*_score`).
 
-## 2. Export Excel — Kode SUDAH Disiapkan, Belum Diaktifkan
-
-Kode export Excel **lengkap dan sudah ditulis** di repo, tapi **belum dihubungkan ke
-route** dan dependency-nya belum terinstall di image Docker:
-
-- `app/Exports/ScheduleEvaluationExport.php` — class export per jadwal
-  (menggunakan `Maatwebsite\Excel` / PhpSpreadsheet, `FromArray` + styling + column widths)
-- `composer.json` sudah mencantumkan `"maatwebsite/excel": "^3.1"` tapi belum
-  `composer install` di image → saat ini `class_exists(...)` = **false**.
-
-### Cara mengaktifkan (langkah untuk developer)
-```bash
-# 1. Install dependency di image
-docker compose build app        # atau: docker compose exec app composer install
-
-# 2. Tambahkan 1 method di app/Http/Controllers/Supervisor/ScheduleController.php
-public function exportExcel(Request $request, Schedule $schedule)
-{
-    $user = $request->user();
-    if ($schedule->supervisor_id !== $user->id) abort(403);
-    $schedule->load(['school','supervisor','teacher','evaluations']);
-    return (new ScheduleEvaluationExport($schedule))
-        ->download('penilaian_schedule_'.$schedule->id.'.xlsx');
-}
-
-# 3. Tambahkan route (di routes/web.php, grup supervisor):
-Route::get('/schedules/{schedule}/export-excel',
-    [\App\Http\Controllers\Supervisor\ScheduleController::class, 'exportExcel'])
-    ->name('supervisor.schedules.export-excel');
-```
+### 1.2 Format Export Per Jadwal (`export-excel`)
+Satu sheet: metadata guru/sekolah/supervisor + **3 bagian penilaian** (identik
+dengan form online & PDF):
+- RPP: No | Aspek | Skor (1–4), subtotal per kelompok A–E, total & persentase
+- Pembelajaran: Aspek | Deskripsi | Ya | Tidak, total Ya & persentase
+- Asesmen: No | Aspek | Skor (1–4), total & persentase
 
 ---
 
-## 3. Format File Excel Export (sudah ditentukan kode)
+## 2. Import — Tersedia & Aktif
 
-File `.xlsx` per jadwal berisi **1 sheet** dengan 3 bagian besar + header metadata:
+| Fitur | Route | Siapa | Format file |
+|-------|-------|-------|-------------|
+| Import pengguna (guru/supervisor/admin) bulk | `GET/POST /admin/users/import` | Admin | CSV / XLSX |
+| Import jadwal supervisi bulk | `GET/POST /supervisor/schedules/import` | Supervisor | CSV / XLSX |
+| Import skor manual bulk | `GET/POST /supervisor/schedules/import-scores` | Supervisor | CSV / XLSX |
 
+Setiap halaman import menyediakan:
+- **Unduh template CSV** (route `*-template`) — lengkap dengan contoh nilai
+- Tabel penjelasan kolom
+- **Laporan per baris** setelah proses: baris yang berhasil & gagal (dengan alasan),
+  satu baris gagal tidak membatalkan baris lain
+
+### 2.1 Format Import Pengguna (Admin)
+Kolom (baris pertama = header):
 ```
-┌─ METADATA ──────────────────────────────────────────────┐
-│ Nama Guru            | Siti Rahmawati                  │
-│ NIP                 | 1987654321                       │
-│ Nama Sekolah        | SD Negeri 1                      │
-│ Nama Supervisor     | Budi Santoso                     │
-│ Tanggal Supervisi   | 10-04-2026                       │
-│ Jenis Guru          | Guru Mata Pelajaran              │
-│ Detail Penugasan    | Matematika                       │
-│ Kelas Supervisi     | 6A                               │
-├─ BAGIAN 1: RPP ─────────────────────────────────────────┤
-│ No. | Aspek yang Dinilai              | Skor | Ket.   │
-│ 1   | A. KOMPONEN ...                 |      |        │
-│     | • Identifikasi Peserta Didik... | 4    |        │
-│     | ...                             |      |        │
-│     | Subtotal A                      | 34   |        │
-│ TOTAL SKOR RPP                        | 105  |        │
-│ PERSENTASE RPP                        | 87.5%|        │
-├─ BAGIAN 2: PEMBELAJARAN (DEEP LEARNING) ────────────────┤
-│ Aspek         | Deskripsi        | Ya | Tidak | Ket.  │
-│ A1 Berkesadaran| • ...           | ✓  |       |       │
-│ TOTAL YA                              | 18   |       │
-│ PERSENTASE PEMBELAJARAN               | 90%  |       │
-├─ BAGIAN 3: ASESMEN ─────────────────────────────────────┤
-│ (sama seperti RPP: No. | Aspek | Skor | Ket.)         │
-│ PERSENTASE ASESMEN                     | 85%  |       │
-└─────────────────────────────────────────────────────────┘
+nama,email,password,nip,role,teacher_type,subject,class_name,school_name
+Siti Rahmawati,siti@sekolah.id,,1987654321,teacher,subject,Matematika,,SD Negeri 1
+Budi Wijaya,budi@sekolah.id,Rahasia123!,,teacher,class,,3A,SD Negeri 1
+Drs. Agus,agus@sekolah.id,,,,supervisor,,,,"SD Negeri 1|SD Negeri 2"
+Admin Pusat,admin@sekolah.id,,,,admin,,,,
 ```
+Aturan:
+- `role`: `teacher` (default) / `supervisor` / `admin`
+- `teacher_type`: `subject` → isi `subject`; `class` → isi `class_name`
+- `school_name` wajib untuk guru (1 sekolah) & supervisor (multi dipisah `|`);
+  harus cocok dengan nama sekolah yang sudah ada (case-insensitive)
+- `password` opsional → default `Supervisi123!` (wajib diganti pengguna)
+- `nip` opsional (hanya angka, 8–18 digit)
+- Email duplikat (DB atau dalam file) → baris gagal & dilaporkan
 
-Struktur item RPP/Asesmen/Pembelajaran **identik dengan form penilaian online**
-(diambil dari `EvaluationController::structureFor()`), jadi nilai Excel = nilai yang
-sama dengan yang dihitung sistem.
+### 2.2 Format Import Jadwal (Supervisor)
+```
+teacher_email,date,title,class_name,school_name
+siti@sekolah.id,2026-05-12,Supervisi Semester 2,6A,
+budi@sekolah.id,13-05-2026,Observasi Pembelajaran,3A,SD Negeri 1
+```
+- `date`: `YYYY-MM-DD` atau `DD-MM-YYYY`
+- `school_name` opsional (harus sekolah yang diawasi); kosong → sekolah guru
+- Guru harus terdaftar & menjadi guru di sekolah tujuan
+- Duplikat `(supervisor, date, title)` → baris gagal (sesuai unique constraint)
+
+### 2.3 Format Import Skor (Supervisor)
+```
+teacher_email,date,title,rpp_score,pembelajaran_score,asesmen_score
+siti@sekolah.id,2026-05-12,Supervisi Semester 2,87.5,90,85
+```
+- Jadwal dicari berdasarkan `(supervisor, teacher_email, date, title)`
+- Skor 0–100; kolom kosong = tidak mengubah skor lama
+- Menyetel `evaluation_method = 'manual'`; nilai instrumen per item tidak terpengaruh
+- Minimal satu skor diisi per baris
 
 ---
 
-## 4. Format CSV/Excel untuk IMPORT (usulan — belum diimplementasikan)
+## 3. Cara Kerja Teknis
 
-Jika ingin menambah fitur import (misal: bulk tambah guru, atau import nilai dari
-spreadsheet lama), format yang paling sesuai dengan skema saat ini:
-
-### 4.1 Import Guru (bulk)
-Kolom CSV (header wajib):
-```
-nama,email,password,nip,teacher_type,subject,class_name,school_name
-Siti Rahmawati,siti@sekolah.id,rahasia123,1987654321,subject,Matematika,,SD Negeri 1
-Budi Wijaya,budi@sekolah.id,rahasia123,,class,,3A,SD Negeri 1
-```
-Aturan usulan:
-- `teacher_type`: `subject` (maka isi `subject`) atau `class` (maka isi `class_name`)
-- `school_name` harus cocok dengan nama sekolah yang sudah ada (atau dibuat otomatis)
-- Validasi per baris; baris error dilaporkan (nomor baris + alasan), bukan menggagalkan semua
-- Email duplikat → lewati + laporkan
-
-### 4.2 Import Jadwal (bulk)
-```
-school_name,supervisor_email,teacher_email,date,title,class_name
-SD Negeri 1,budi@sekolah.id,siti@sekolah.id,2026-04-10,Supervisi Semester 2,6A
-```
-- `supervisor_email` harus punya role supervisor di sekolah itu (dicek pivot)
-- `teacher_email` harus guru di sekolah itu
-- Duplikat `(supervisor,date,title)` ditolak (sesuai unique constraint)
-
-### 4.3 Import Nilai (bulk)
-```
-schedule_uuid,type,item_key,score
-<uuid jadwal>,rpp,A1.a1_1,4
-<uuid jadwal>,pembelajaran,B1.b1_1,1
-```
-- `item_key` harus ada di struktur instrumen (`structureFor()`)
-- Nilai dihitung ulang otomatis dengan rumus yang sama
-
-> 📌 Ketiga format di atas **belum dibuat** — disajikan sebagai desain yang siap
-> diimplementasikan dengan library yang sudah ada (`maatwebsite/excel` mendukung import).
-> Minta ke developer jika fitur ini diperlukan.
+- **Baca file:** `App\Imports\ArrayImport` (implement `Maatwebsite\Excel\Concerns\ToArray`)
+  + `BulkImportService::assocRows()` mengubah baris numerik menjadi asosiatif
+  (kunci = header, di-lowercase & trim).
+- **Logika impor:** `App\Services\BulkImportService` — `importUsers()`,
+  `importSchedules()`, `importScores()`; setiap baris dalam try/catch →
+  laporan `['success' => [], 'errors' => []]`.
+- **Template CSV:** `App\Support\Csv` — respons stream CSV dengan BOM UTF-8
+  (aksara Indonesia terbaca benar di Excel).
+- **Export:** `App\Exports\{ScheduleEvaluationExport, SchedulesExport, UsersExport, SchoolsExport, TeachersExport}`
+  (trait `Exportable` → method `->download('file.xlsx')`).
 
 ---
 
-## 5. Praktik Terbaik yang Sudah/Belum
+## 4. Keamanan
 
-| Aspek | Status |
-|-------|--------|
-| Export PDF per jadwal | ✅ aktif |
-| Export Excel per jadwal | 🟡 kode siap, perlu install dependency + 1 route |
-| Import bulk (guru/jadwal/nilai) | ❌ belum ada (desain tersedia di §4) |
-| Styling & column width export Excel | ✅ sudah di class `ScheduleEvaluationExport` |
-| Keamanan (hanya pemilik jadwal) | ✅ `abort(403)` di semua export |
+- Hanya pemilik data yang bisa export/import (middleware peran + `abort(403)`).
+- Validasi tipe file: `mimes:csv,txt,xlsx,xls`.
+- Import tidak pernah menimpa data pengguna lain (email unik diperiksa).
+- Import skor hanya untuk jadwal milik supervisor yang bersangkutan.

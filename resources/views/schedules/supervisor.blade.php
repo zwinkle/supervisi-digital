@@ -10,11 +10,27 @@
                 <p class="text-sm text-slate-500">Kelola agenda pendampingan, penilaian, dan unggahan guru dalam satu panel.</p>
             </div>
         </div>
-        <a href="{{ route('supervisor.schedules.create') }}" class="inline-flex h-11 items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-200/70 transition-all duration-300 ease-in-out hover:opacity-90">
-            @include('layouts.partials.icon', ['name' => 'plus', 'classes' => 'h-4 w-4 text-white'])
-            Tambah Jadwal
-        </a>
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ route('supervisor.schedules.import') }}" class="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-md shadow-slate-200/60 transition-all duration-300 ease-in-out hover:border-indigo-200 hover:text-indigo-600">
+                @include('layouts.partials.icon', ['name' => 'upload', 'classes' => 'h-4 w-4 text-indigo-500'])
+                Import Jadwal
+            </a>
+            <a href="{{ route('supervisor.schedules.import-scores') }}" class="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-md shadow-slate-200/60 transition-all duration-300 ease-in-out hover:border-indigo-200 hover:text-indigo-600">
+                @include('layouts.partials.icon', ['name' => 'upload', 'classes' => 'h-4 w-4 text-indigo-500'])
+                Import Nilai
+            </a>
+            <a href="{{ route('supervisor.schedules.export-all') }}" class="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-md shadow-slate-200/60 transition-all duration-300 ease-in-out hover:border-indigo-200 hover:text-indigo-600">
+                @include('layouts.partials.icon', ['name' => 'download', 'classes' => 'h-4 w-4 text-indigo-500'])
+                Export Rekap
+            </a>
+            <a href="{{ route('supervisor.schedules.create') }}" class="inline-flex h-11 items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-200/70 transition-all duration-300 ease-in-out hover:opacity-90">
+                @include('layouts.partials.icon', ['name' => 'plus', 'classes' => 'h-4 w-4 text-white'])
+                Tambah Jadwal
+            </a>
+        </div>
     </div>
+
+    @include('partials.import-report')
 
 
 

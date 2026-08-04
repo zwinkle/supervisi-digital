@@ -10,10 +10,16 @@
         <p class="text-sm text-slate-500">Kelola daftar sekolah dan sinkronkan informasi alamat untuk kebutuhan supervisi.</p>
       </div>
     </div>
-    <a href="{{ route('admin.schools.create') }}" class="inline-flex h-11 items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-200/60 transition-all duration-300 ease-in-out hover:opacity-90">
-      @include('layouts.partials.icon', ['name' => 'plus', 'classes' => 'h-4 w-4 text-white'])
-      Tambah Sekolah
-    </a>
+    <div class="flex flex-wrap gap-3">
+      <a href="{{ route('admin.schools.export') }}" class="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-md shadow-slate-200/60 transition-all duration-300 ease-in-out hover:border-indigo-200 hover:text-indigo-600">
+        @include('layouts.partials.icon', ['name' => 'download', 'classes' => 'h-4 w-4 text-indigo-500'])
+        Export
+      </a>
+      <a href="{{ route('admin.schools.create') }}" class="inline-flex h-11 items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-200/60 transition-all duration-300 ease-in-out hover:opacity-90">
+        @include('layouts.partials.icon', ['name' => 'plus', 'classes' => 'h-4 w-4 text-white'])
+        Tambah Sekolah
+      </a>
+    </div>
   </div>
 
   <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-md shadow-slate-200/40" id="schools-container">

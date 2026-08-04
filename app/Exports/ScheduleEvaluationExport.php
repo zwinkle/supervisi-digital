@@ -5,12 +5,15 @@ namespace App\Exports;
 use App\Models\Schedule;
 use App\Http\Controllers\EvaluationController;
 use Maatwebsite\Excel\Concerns\FromArray;
+use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class ScheduleEvaluationExport implements FromArray, WithStyles, WithColumnWidths
 {
+    use Exportable;
+
     protected Schedule $schedule;
 
     public function __construct(Schedule $schedule)

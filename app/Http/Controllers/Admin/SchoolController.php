@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Exports\SchoolsExport;
 use App\Models\School;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -100,5 +101,15 @@ class SchoolController extends Controller
     {
         $school->delete();
         return redirect()->route('admin.schools.index')->with('success', 'Sekolah dihapus');
+    }
+
+    /**
+     * Export semua sekolah ke Excel.
+     */
+    public function export()
+    {
+        $schools = School::orderBy('name')->get();
+
+        return (new SchoolsExport($schools))->download('daftar-sekolah.xlsx');
     }
 }

@@ -67,6 +67,8 @@ Peran ditentukan dari 2 tempat:
 | Kelola sekolah | ✅ | – | – |
 | Buat & kelola undangan email | ✅ | ✅ (guru di sekolahnya) | – |
 | CRUD jadwal supervisi | – | ✅ | – |
+| Import massal (pengguna/jadwal/nilai) | ✅ (pengguna) | ✅ (jadwal & nilai) | – |
+| Export Excel (rekap, daftar) | ✅ | ✅ | – |
 | Isi penilaian (RPP/Pembelajaran/Asesmen) | – | ✅ | – |
 | Unggah berkas supervisi ke Google Drive | – | ✅ (hasil evaluasi) | ✅ (RPP/video/dll) |
 | Unduh hasil supervisi (PDF) | – | ✅ | ✅ |

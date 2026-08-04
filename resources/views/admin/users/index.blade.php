@@ -11,6 +11,14 @@
       </div>
     </div>
     <div class="flex flex-wrap gap-3">
+      <a href="{{ route('admin.users.import') }}" class="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-md shadow-slate-200/60 transition-all duration-300 ease-in-out hover:border-indigo-200 hover:text-indigo-600">
+        @include('layouts.partials.icon', ['name' => 'upload', 'classes' => 'h-4 w-4 text-indigo-500'])
+        Import
+      </a>
+      <a href="{{ route('admin.users.export') }}" class="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-md shadow-slate-200/60 transition-all duration-300 ease-in-out hover:border-indigo-200 hover:text-indigo-600">
+        @include('layouts.partials.icon', ['name' => 'download', 'classes' => 'h-4 w-4 text-indigo-500'])
+        Export
+      </a>
       <a href="{{ route('admin.invitations.index') }}" class="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-md shadow-slate-200/60 transition-all duration-300 ease-in-out hover:border-indigo-200 hover:text-indigo-600">
         @include('layouts.partials.icon', ['name' => 'sparkles', 'classes' => 'h-4 w-4 text-indigo-500'])
         Daftar Undangan
@@ -26,7 +34,7 @@
     </div>
   </div>
 
-
+  @include('partials.import-report')
 
   <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-md shadow-slate-200/40" id="users-container">
     <form id="users-search-form" class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">

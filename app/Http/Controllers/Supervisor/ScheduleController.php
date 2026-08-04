@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\Supervisor;
 
 use App\Http\Controllers\Controller;
+use App\Exports\ScheduleEvaluationExport;
+use App\Exports\SchedulesExport;
 use App\Models\Schedule;
+use App\Services\BulkImportService;
 use App\Services\SchedulePdfService;
+use App\Support\Csv;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -420,5 +424,146 @@ class ScheduleController extends Controller
         $schedule->save();
 
         return response()->json(['success' => true]);
+    }
+
+    // ------------------------------------------------------------------
+    // IMPORT / EXPORT (bulk)
+    // ------------------------------------------------------------------
+
+    /**
+     * Export Excel per jadwal (rincian nilai per item — sama seperti PDF).
+     */
+    public function exportExcel(Request $request, Schedule $schedule)
+    {
+        $user = $request->user();
+        if ($schedule->supervisor_id !== $user->id) {
+            abort(403);
+        }
+        $schedule->load(['school', 'supervisor', 'teacher', 'evaluations']);
+
+        return (new ScheduleEvaluationExport($schedule))
+            ->download('penilaian_schedule_'.$schedule->id.'.xlsx');
+    }
+
+    /**
+     * Export rekap seluruh jadwal milik supervisor ke Excel.
+     */
+    public function exportAll(Request $request)
+    {
+        $user = $request->user();
+        $schedules = Schedule::with(['school', 'teacher', 'evaluations'])
+            ->where('supervisor_id', $user->id)
+            ->orderByDesc('date')
+            ->get();
+
+        return (new SchedulesExport($schedules))->download('rekap-jadwal-supervisi.xlsx');
+    }
+
+    /**
+     * Formulir import jadwal (CSV/XLSX).
+     */
+    public function importForm()
+    {
+        return view('supervisor.schedules.import');
+    }
+
+    /**
+     * Proses file import jadwal.
+     */
+    public function importProcess(Request $request)
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls'],
+        ]);
+
+        try {
+            $sheets = \Maatwebsite\Excel\Facades\Excel::toArray(
+                new \App\Imports\ArrayImport,
+                $request->file('file')
+            );
+            $rows = BulkImportService::assocRows($sheets);
+            if ($rows === []) {
+                return back()->with('error', 'File kosong atau format kolom tidak sesuai template.');
+            }
+
+            $report = (new BulkImportService)->importSchedules($rows, $request->user());
+
+            $message = 'Import selesai: '.count($report['success']).' berhasil, '.count($report['errors']).' gagal.';
+            $status = $report['errors'] === [] ? 'success' : 'warning';
+
+            return redirect()->route('supervisor.schedules')
+                ->with($status, $message)
+                ->with('import_report', $report);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal import jadwal: '.$e->getMessage());
+            return back()->with('error', 'Gagal membaca file. Pastikan format CSV/XLSX sesuai template.');
+        }
+    }
+
+    /**
+     * Template CSV import jadwal.
+     */
+    public function importTemplate()
+    {
+        return Csv::download('template-import-jadwal.csv', [
+            'teacher_email', 'date', 'title', 'class_name', 'school_name',
+        ], [
+            ['siti@sekolah.id', '2026-05-12', 'Supervisi Semester 2', '6A', ''],
+            ['budi@sekolah.id', '13-05-2026', 'Observasi Pembelajaran', '3A', 'SD Negeri 1'],
+        ]);
+    }
+
+    /**
+     * Formulir import skor manual hasil supervisi.
+     */
+    public function importScoresForm()
+    {
+        return view('supervisor.schedules.import-scores');
+    }
+
+    /**
+     * Proses file import skor.
+     */
+    public function importScoresProcess(Request $request)
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls'],
+        ]);
+
+        try {
+            $sheets = \Maatwebsite\Excel\Facades\Excel::toArray(
+                new \App\Imports\ArrayImport,
+                $request->file('file')
+            );
+            $rows = BulkImportService::assocRows($sheets);
+            if ($rows === []) {
+                return back()->with('error', 'File kosong atau format kolom tidak sesuai template.');
+            }
+
+            $report = (new BulkImportService)->importScores($rows, $request->user());
+
+            $message = 'Import skor selesai: '.count($report['success']).' berhasil, '.count($report['errors']).' gagal.';
+            $status = $report['errors'] === [] ? 'success' : 'warning';
+
+            return redirect()->route('supervisor.schedules')
+                ->with($status, $message)
+                ->with('import_report', $report);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal import skor: '.$e->getMessage());
+            return back()->with('error', 'Gagal membaca file. Pastikan format CSV/XLSX sesuai template.');
+        }
+    }
+
+    /**
+     * Template CSV import skor.
+     */
+    public function importScoresTemplate()
+    {
+        return Csv::download('template-import-skor.csv', [
+            'teacher_email', 'date', 'title', 'rpp_score', 'pembelajaran_score', 'asesmen_score',
+        ], [
+            ['siti@sekolah.id', '2026-05-12', 'Supervisi Semester 2', '87.5', '90', '85'],
+            ['budi@sekolah.id', '13-05-2026', 'Observasi Pembelajaran', '70', '', '80'],
+        ]);
     }
 }

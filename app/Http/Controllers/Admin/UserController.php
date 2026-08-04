@@ -3,13 +3,18 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Exports\UsersExport;
 use App\Models\School;
 use App\Models\User;
+use App\Services\BulkImportService;
+use App\Support\Csv;
 use App\Support\TeacherOptions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Maatwebsite\Excel\Facades\Excel;
+use Maatwebsite\Excel\HeadingRowImport;
 
 class UserController extends Controller
 {
@@ -364,5 +369,75 @@ class UserController extends Controller
             \Illuminate\Support\Facades\Log::error('Gagal menghapus user: ' . $e->getMessage());
             return back()->with('error', 'Gagal menghapus pengguna. Masih ada data yang terkait erat atau terjadi kesalahan sistem.');
         }
+    }
+
+    // ------------------------------------------------------------------
+    // IMPORT / EXPORT (bulk)
+    // ------------------------------------------------------------------
+
+    /**
+     * Formulir import massal pengguna (CSV/XLSX).
+     */
+    public function importForm()
+    {
+        return view('admin.users.import');
+    }
+
+    /**
+     * Proses file import pengguna.
+     */
+    public function importProcess(Request $request)
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls'],
+        ]);
+
+        try {
+            $sheets = \Maatwebsite\Excel\Facades\Excel::toArray(
+                new \App\Imports\ArrayImport,
+                $request->file('file')
+            );
+            $rows = BulkImportService::assocRows($sheets);
+            if ($rows === []) {
+                return back()->with('error', 'File kosong atau format kolom tidak sesuai template.');
+            }
+
+            $report = (new BulkImportService)->importUsers($rows);
+
+            $message = 'Import selesai: '.count($report['success']).' berhasil, '.count($report['errors']).' gagal.';
+            $status = $report['errors'] === [] ? 'success' : 'warning';
+
+            return redirect()->route('admin.users.index')
+                ->with($status, $message)
+                ->with('import_report', $report);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal import pengguna: '.$e->getMessage());
+            return back()->with('error', 'Gagal membaca file. Pastikan format CSV/XLSX sesuai template.');
+        }
+    }
+
+    /**
+     * Template CSV import pengguna.
+     */
+    public function importTemplate()
+    {
+        return Csv::download('template-import-pengguna.csv', [
+            'nama', 'email', 'password', 'nip', 'role', 'teacher_type', 'subject', 'class_name', 'school_name',
+        ], [
+            ['Siti Rahmawati', 'siti@sekolah.id', '', '1987654321', 'teacher', 'subject', 'Matematika', '', 'SD Negeri 1'],
+            ['Budi Wijaya', 'budi@sekolah.id', 'Rahasia123!', '', 'teacher', 'class', '', '3A', 'SD Negeri 1'],
+            ['Drs. Agus', 'agus@sekolah.id', '', '', 'supervisor', '', '', '', 'SD Negeri 1|SD Negeri 2'],
+            ['Admin Pusat', 'admin@sekolah.id', '', '', 'admin', '', '', '', ''],
+        ]);
+    }
+
+    /**
+     * Export semua pengguna ke Excel.
+     */
+    public function export()
+    {
+        $users = User::orderBy('name')->get();
+
+        return (new UsersExport($users))->download('daftar-pengguna.xlsx');
     }
 }

@@ -12,7 +12,9 @@ guru/supervisor mendapatkannya.
 | Nilai per item + skor + predikat | **Data di database** | PostgreSQL (`evaluations`) | supervisor mengisi form | supervisor, guru (status "Dinilai") |
 | Laporan penilaian | **PDF** | Dompdf (`SchedulePdfService`) | sistem (render dari data) | supervisor & guru, unduh |
 | File hasil supervisi jadi | **PDF/DOC/DOCX** (unggahan) | file di `storage/app/public/evaluation_files/` | supervisor (metode upload) | guru, unduh |
-| Excel (rekap detail) | **XLSX** | PhpSpreadsheet — *kode siap, belum diaktifkan* | (lihat [import-export §2](./06-import-export.md)) | supervisor |
+| Rincian nilai per item | **XLSX** | PhpSpreadsheet (`ScheduleEvaluationExport`) — **aktif** | supervisor | supervisor |
+| Rekap semua jadwal + skor | **XLSX** | PhpSpreadsheet (`SchedulesExport`) — **aktif** | supervisor | supervisor |
+| Daftar guru / pengguna / sekolah | **XLSX** | PhpSpreadsheet (`UsersExport`, `SchoolsExport`, `TeachersExport`) — **aktif** | admin / supervisor | – |
 
 ---
 

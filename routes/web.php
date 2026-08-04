@@ -52,6 +52,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/users', [\App\Http\Controllers\Admin\UserController::class, 'index'])->name('admin.users.index');
         Route::get('/users/create', [\App\Http\Controllers\Admin\UserController::class, 'create'])->name('admin.users.create');
         Route::post('/users', [\App\Http\Controllers\Admin\UserController::class, 'store'])->name('admin.users.store');
+        // Import/export (bulk) — literal path WAJIB sebelum route {user} agar tidak tertangkap binding UUID
+        Route::get('/users/import', [\App\Http\Controllers\Admin\UserController::class, 'importForm'])->name('admin.users.import');
+        Route::post('/users/import', [\App\Http\Controllers\Admin\UserController::class, 'importProcess'])->name('admin.users.import.process');
+        Route::get('/users/import-template', [\App\Http\Controllers\Admin\UserController::class, 'importTemplate'])->name('admin.users.import-template');
+        Route::get('/users/export', [\App\Http\Controllers\Admin\UserController::class, 'export'])->name('admin.users.export');
         Route::get('/users/{user}/edit', [\App\Http\Controllers\Admin\UserController::class, 'edit'])->name('admin.users.edit');
         Route::post('/users/{user}', [\App\Http\Controllers\Admin\UserController::class, 'update'])->name('admin.users.update');
         Route::post('/users/{user}/deactivate', [\App\Http\Controllers\Admin\UserController::class, 'deactivate'])->name('admin.users.deactivate');
@@ -65,6 +70,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/schools/{school}/edit', [\App\Http\Controllers\Admin\SchoolController::class, 'edit'])->name('admin.schools.edit');
         Route::post('/schools/{school}', [\App\Http\Controllers\Admin\SchoolController::class, 'update'])->name('admin.schools.update');
         Route::delete('/schools/{school}', [\App\Http\Controllers\Admin\SchoolController::class, 'destroy'])->name('admin.schools.destroy');
+        Route::get('/schools/export', [\App\Http\Controllers\Admin\SchoolController::class, 'export'])->name('admin.schools.export');
 
         // Invitations (admin)
         Route::get('/invitations', [\App\Http\Controllers\Admin\InvitationController::class, 'index'])->name('admin.invitations.index');
@@ -99,7 +105,15 @@ Route::middleware('auth')->group(function () {
 
         // Schedules (controller)
         Route::get('/schedules', [\App\Http\Controllers\Supervisor\ScheduleController::class, 'index'])->name('supervisor.schedules');
+        Route::get('/schedules/export-all', [\App\Http\Controllers\Supervisor\ScheduleController::class, 'exportAll'])->name('supervisor.schedules.export-all');
+        Route::get('/schedules/import', [\App\Http\Controllers\Supervisor\ScheduleController::class, 'importForm'])->name('supervisor.schedules.import');
+        Route::post('/schedules/import', [\App\Http\Controllers\Supervisor\ScheduleController::class, 'importProcess'])->name('supervisor.schedules.import.process');
+        Route::get('/schedules/import-template', [\App\Http\Controllers\Supervisor\ScheduleController::class, 'importTemplate'])->name('supervisor.schedules.import-template');
+        Route::get('/schedules/import-scores', [\App\Http\Controllers\Supervisor\ScheduleController::class, 'importScoresForm'])->name('supervisor.schedules.import-scores');
+        Route::post('/schedules/import-scores', [\App\Http\Controllers\Supervisor\ScheduleController::class, 'importScoresProcess'])->name('supervisor.schedules.import-scores.process');
+        Route::get('/schedules/import-scores-template', [\App\Http\Controllers\Supervisor\ScheduleController::class, 'importScoresTemplate'])->name('supervisor.schedules.import-scores-template');
         Route::get('/schedules/{schedule}/export', [\App\Http\Controllers\Supervisor\ScheduleController::class, 'export'])->name('supervisor.schedules.export');
+        Route::get('/schedules/{schedule}/export-excel', [\App\Http\Controllers\Supervisor\ScheduleController::class, 'exportExcel'])->name('supervisor.schedules.export-excel');
         Route::post('/schedules/{schedule}/conduct', [\App\Http\Controllers\Supervisor\ScheduleController::class, 'conduct'])->name('supervisor.schedules.conduct');
         // Assessment summary page
         Route::get('/schedules/{schedule}/assessment', [\App\Http\Controllers\Supervisor\ScheduleController::class, 'assessment'])->name('supervisor.schedules.assessment');
@@ -126,6 +140,7 @@ Route::middleware('auth')->group(function () {
 
         // Teachers (read-only)
         Route::get('/users', [\App\Http\Controllers\Supervisor\UserController::class, 'index'])->name('supervisor.users.index');
+        Route::get('/users/export', [\App\Http\Controllers\Supervisor\UserController::class, 'export'])->name('supervisor.users.export');
 
         // Invitations (supervisor)
         Route::get('/invitations', [\App\Http\Controllers\Supervisor\InvitationController::class, 'index'])->name('supervisor.invitations.index');

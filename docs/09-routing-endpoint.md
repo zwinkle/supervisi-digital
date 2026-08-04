@@ -54,12 +54,17 @@ metode HTTP, nama route, dan middleware.
 | POST | `/admin/users/{user}/deactivate` | `admin.users.deactivate` |
 | POST | `/admin/users/{user}/activate` | `admin.users.activate` |
 | DELETE | `/admin/users/{user}` | `admin.users.destroy` |
+| GET | `/admin/users/import` | `admin.users.import` (form import bulk) |
+| POST | `/admin/users/import` | `admin.users.import.process` |
+| GET | `/admin/users/import-template` | `admin.users.import-template` (template CSV) |
+| GET | `/admin/users/export` | `admin.users.export` (XLSX) |
 | GET | `/admin/schools` | `admin.schools.index` |
 | GET | `/admin/schools/create` | `admin.schools.create` |
 | POST | `/admin/schools` | `admin.schools.store` |
 | GET | `/admin/schools/{school}/edit` | `admin.schools.edit` |
 | POST | `/admin/schools/{school}` | `admin.schools.update` |
 | DELETE | `/admin/schools/{school}` | `admin.schools.destroy` |
+| GET | `/admin/schools/export` | `admin.schools.export` (XLSX) |
 | GET | `/admin/invitations` | `admin.invitations.index` |
 | GET | `/admin/invitations/create` | `admin.invitations.create` |
 | POST | `/admin/invitations` | `admin.invitations.store` |
@@ -90,12 +95,20 @@ metode HTTP, nama route, dan middleware.
 |--------|-----|-----------|
 | GET | `/supervisor/dashboard` | `supervisor.dashboard` |
 | GET | `/supervisor/schedules` | `supervisor.schedules` |
+| GET | `/supervisor/schedules/export-all` | `supervisor.schedules.export-all` (rekap XLSX) |
+| GET | `/supervisor/schedules/import` | `supervisor.schedules.import` (form import jadwal) |
+| POST | `/supervisor/schedules/import` | `supervisor.schedules.import.process` |
+| GET | `/supervisor/schedules/import-template` | `supervisor.schedules.import-template` |
+| GET | `/supervisor/schedules/import-scores` | `supervisor.schedules.import-scores` (form import skor) |
+| POST | `/supervisor/schedules/import-scores` | `supervisor.schedules.import-scores.process` |
+| GET | `/supervisor/schedules/import-scores-template` | `supervisor.schedules.import-scores-template` |
 | GET | `/supervisor/schedules/create` | `supervisor.schedules.create` |
 | POST | `/supervisor/schedules` | `supervisor.schedules.store` |
 | GET | `/supervisor/schedules/{schedule}/edit` | `supervisor.schedules.edit` |
 | POST | `/supervisor/schedules/{schedule}` | `supervisor.schedules.update` |
 | DELETE | `/supervisor/schedules/{schedule}` | `supervisor.schedules.destroy` |
 | GET | `/supervisor/schedules/{schedule}/export` | `supervisor.schedules.export` (PDF) |
+| GET | `/supervisor/schedules/{schedule}/export-excel` | `supervisor.schedules.export-excel` (XLSX per jadwal) |
 | POST | `/supervisor/schedules/{schedule}/conduct` | `supervisor.schedules.conduct` |
 | GET | `/supervisor/schedules/{schedule}/assessment` | `supervisor.schedules.assessment` |
 | POST | `/supervisor/schedules/{schedule}/upload-evaluation` | `supervisor.schedules.upload-evaluation` |
@@ -106,6 +119,7 @@ metode HTTP, nama route, dan middleware.
 | GET | `/supervisor/schedules/{schedule}/evaluate/{type}` | `supervisor.evaluations.show` |
 | POST | `/supervisor/schedules/{schedule}/evaluate/{type}` | `supervisor.evaluations.store` |
 | GET | `/supervisor/users` | `supervisor.users.index` (daftar guru, read-only) |
+| GET | `/supervisor/users/export` | `supervisor.users.export` (XLSX) |
 | GET | `/supervisor/invitations` | `supervisor.invitations.index` |
 | GET | `/supervisor/invitations/create` | `supervisor.invitations.create` |
 | POST | `/supervisor/invitations` | `supervisor.invitations.store` |
