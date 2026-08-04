@@ -455,7 +455,7 @@ function handleMethodChange(method) {
     }
   } catch (error) {
     console.error('Gagal menyimpan metode penilaian:', error);
-    alert('Gagal menyimpan metode penilaian. Muat ulang halaman lalu coba lagi.');
+    window.showToast('Gagal menyimpan metode penilaian. Muat ulang halaman lalu coba lagi.', 'error');
   }
 }
 

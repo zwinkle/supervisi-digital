@@ -264,6 +264,11 @@
                         @auth
                             <div class="relative" data-profile-menu>
                                 <button type="button" data-profile-trigger class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm font-medium text-slate-600 transition-all duration-300 ease-in-out hover:border-indigo-200 hover:text-slate-900">
+                                    @if ($user->avatar)
+                                        <img src="{{ $user->avatar }}" alt="{{ $user->name }}" loading="lazy" referrerpolicy="no-referrer" class="h-8 w-8 shrink-0 rounded-full border border-slate-200 object-cover">
+                                    @else
+                                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-600">{{ strtoupper(Str::substr($user->name, 0, 1)) }}</span>
+                                    @endif
                                     <span class="hidden text-xs text-slate-400 sm:block">Hai,</span>
                                     <span class="text-sm font-semibold text-slate-900">{{ Str::limit($user->name, 18) }}</span>
                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-slate-400 transition-all duration-300 ease-in-out">
@@ -303,28 +308,29 @@
 
             <main class="flex-1 bg-[#F9FAFB] pt-24">
                 <div class="mx-auto w-full max-w-7xl px-6 pb-16">
-                    @if (session('success') || session('error') || session('info') || session('warning'))
-                        <div id="toast-root" class="relative mb-8 space-y-3">
-                            @foreach (['success' => 'Berhasil', 'error' => 'Terjadi Kesalahan', 'warning' => 'Perhatian', 'info' => 'Informasi'] as $type => $label)
-                                @if (session($type))
-                                    <div class="flex items-start gap-3 rounded-xl border border-slate-200 bg-white/90 p-4 text-sm shadow-lg shadow-slate-200/50 transition-all duration-300 ease-in-out hover:-translate-y-0.5 hover:shadow-xl" data-toast="{{ $type }}">
-                                        <div class="flex h-10 w-10 items-center justify-center rounded-lg {{ $type === 'success' ? 'bg-emerald-50 text-emerald-600' : ($type === 'error' ? 'bg-rose-50 text-rose-500' : ($type === 'warning' ? 'bg-amber-50 text-amber-500' : 'bg-blue-50 text-indigo-500')) }}">
-                                            @include('layouts.partials.icon', ['name' => $type === 'success' ? 'check-circle' : ($type === 'error' ? 'alert-triangle' : ($type === 'warning' ? 'shield-alert' : 'sparkles')), 'classes' => 'h-5 w-5'])
-                                        </div>
-                                        <div class="flex-1">
-                                            <p class="text-sm font-semibold text-slate-900">{{ $label }}</p>
-                                            <p class="mt-1 text-sm text-slate-600">{{ session($type) }}</p>
-                                        </div>
-                                        <button type="button" data-toast-dismiss class="rounded-lg bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500 transition-all duration-300 ease-in-out hover:bg-slate-200">Tutup</button>
-                                    </div>
-                                @endif
-                            @endforeach
-                        </div>
-                    @endif
-
                     @yield('content')
                 </div>
             </main>
+
+            {{-- Toast notifikasi: mengambang di pojok kanan atas, di luar aliran konten --}}
+            @if (session('success') || session('error') || session('info') || session('warning'))
+                <div id="toast-root" class="fixed right-4 top-4 z-[70] w-full max-w-sm space-y-3">
+                    @foreach (['success' => 'Berhasil', 'error' => 'Terjadi Kesalahan', 'warning' => 'Perhatian', 'info' => 'Informasi'] as $type => $label)
+                        @if (session($type))
+                            <div class="flex items-start gap-3 rounded-xl border {{ $type === 'success' ? 'border-emerald-200' : ($type === 'error' ? 'border-rose-200' : ($type === 'warning' ? 'border-amber-200' : 'border-sky-200')) }} bg-white/95 p-4 text-sm shadow-lg shadow-slate-200/60 transition-all duration-300 ease-in-out" data-toast="{{ $type }}">
+                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg {{ $type === 'success' ? 'bg-emerald-50 text-emerald-600' : ($type === 'error' ? 'bg-rose-50 text-rose-500' : ($type === 'warning' ? 'bg-amber-50 text-amber-500' : 'bg-sky-50 text-sky-500')) }}">
+                                    @include('layouts.partials.icon', ['name' => $type === 'success' ? 'check-circle' : ($type === 'error' ? 'alert-triangle' : ($type === 'warning' ? 'shield-alert' : 'sparkles')), 'classes' => 'h-5 w-5'])
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-semibold text-slate-900">{{ $label }}</p>
+                                    <p class="mt-1 break-words text-sm text-slate-600">{{ session($type) }}</p>
+                                </div>
+                                <button type="button" data-toast-dismiss class="shrink-0 rounded-lg bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500 transition-all duration-300 ease-in-out hover:bg-slate-200">Tutup</button>
+                            </div>
+                        @endif
+                    @endforeach
+                </div>
+            @endif
         </div>
     </div>
 
@@ -492,27 +498,27 @@
 
             const confirmVariants = {
                 success: {
-                    classes: 'from-emerald-500 to-emerald-600',
+                    classes: 'bg-emerald-600 hover:bg-emerald-500',
                     icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6"><circle cx="12" cy="12" r="9"></circle><path d="m9 12.5 2.2 2.2 4.3-4.3"></path></svg>',
                     wrapper: 'bg-emerald-50 text-emerald-500',
                 },
                 primary: {
-                    classes: 'from-indigo-500 to-blue-500',
+                    classes: 'bg-indigo-600 hover:bg-indigo-500',
                     icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6"><path d="M10.3 4.3 2.7 18a1.5 1.5 0 0 0 1.3 2.2h16a1.5 1.5 0 0 0 1.3-2.2L13.7 4.3a1.5 1.5 0 0 0-2.6 0z"></path><path d="M12 9.5v4.5"></path><circle cx="12" cy="16.5" r="0.7" fill="currentColor" stroke="none"></circle></svg>',
                     wrapper: 'bg-indigo-50 text-indigo-500',
                 },
                 info: {
-                    classes: 'from-indigo-500 to-blue-500',
+                    classes: 'bg-indigo-600 hover:bg-indigo-500',
                     icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6"><path d="M9.8 15.9 9 18.7l-.8-2.8a4.6 4.6 0 0 0-3.1-3.1L2.4 12l2.7-.8a4.6 4.6 0 0 0 3.1-3.1L9 5.3l.8 2.8a4.6 4.6 0 0 0 3.1 3.1l2.8.8-2.8.8a4.6 4.6 0 0 0-3.1 3.1z"></path><path d="m17 5 1 2.5 2.5 1L18 9l-1 2.5-1-2.5-2.5-1L17 7.5z"></path><path d="m17 14 1 2 2 1-2 1-1 2-1-2-2-1 2-1z"></path></svg>',
                     wrapper: 'bg-blue-50 text-indigo-500',
                 },
                 warning: {
-                    classes: 'from-amber-500 to-amber-600',
+                    classes: 'bg-amber-600 hover:bg-amber-500',
                     icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6"><path d="M10.3 4.3 2.7 18a1.5 1.5 0 0 0 1.3 2.2h16a1.5 1.5 0 0 0 1.3-2.2L13.7 4.3a1.5 1.5 0 0 0-2.6 0z"></path><path d="M12 9.5v4.5"></path><circle cx="12" cy="16.5" r="0.7" fill="currentColor" stroke="none"></circle></svg>',
                     wrapper: 'bg-amber-50 text-amber-500',
                 },
                 danger: {
-                    classes: 'from-rose-500 to-rose-600',
+                    classes: 'bg-rose-600 hover:bg-rose-500',
                     icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6"><path d="M12 3.2 5 6v6.5c0 4.4 3.4 7.8 7 8.8 3.6-1 7-4.4 7-8.8V6l-7-2.8z"></path><path d="M12 9.5v4"></path><circle cx="12" cy="15.5" r="0.7" fill="currentColor" stroke="none"></circle></svg>',
                     wrapper: 'bg-rose-50 text-rose-500',
                 },
@@ -647,6 +653,75 @@
                     setTimeout(() => (trigger.textContent = 'Salin'), 1500);
                 }
             });
+
+            /**
+             * Menampilkan notifikasi toast mengambang di pojok kanan atas.
+             * @param {string} message - Pesan yang ditampilkan (di-escape, aman dari XSS).
+             * @param {'success'|'error'|'warning'|'info'} type - Tipe visual toast.
+             */
+            window.showToast = function (message, type = 'info') {
+                const typeKey = ['success', 'error', 'warning', 'info'].includes(type) ? type : 'info';
+                const labels = { success: 'Berhasil', error: 'Terjadi Kesalahan', warning: 'Perhatian', info: 'Informasi' };
+                const icons = {
+                    success: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><circle cx="12" cy="12" r="9"></circle><path d="m9 12.5 2.2 2.2 4.3-4.3"></path></svg>',
+                    error: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M10.3 4.3 2.7 18a1.5 1.5 0 0 0 1.3 2.2h16a1.5 1.5 0 0 0 1.3-2.2L13.7 4.3a1.5 1.5 0 0 0-2.6 0z"></path><path d="M12 9.5v4.5"></path><circle cx="12" cy="16.5" r="0.7" fill="currentColor" stroke="none"></circle></svg>',
+                    warning: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M12 3 5 5.5V12c0 4 3 7 7 9 4-2 7-5 7-9V5.5L12 3z"></path><path d="M12 8.5v4"></path><circle cx="12" cy="15.5" r="0.7" fill="currentColor" stroke="none"></circle></svg>',
+                    info: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4"></path><circle cx="12" cy="15.5" r="0.7" fill="currentColor" stroke="none"></circle></svg>',
+                };
+                const accents = {
+                    success: { border: 'border-emerald-200', icon: 'bg-emerald-50 text-emerald-600' },
+                    error: { border: 'border-rose-200', icon: 'bg-rose-50 text-rose-500' },
+                    warning: { border: 'border-amber-200', icon: 'bg-amber-50 text-amber-500' },
+                    info: { border: 'border-sky-200', icon: 'bg-sky-50 text-sky-500' },
+                };
+
+                let root = document.getElementById('toast-root');
+                if (!root) {
+                    root = document.createElement('div');
+                    root.id = 'toast-root';
+                    root.className = 'fixed right-4 top-4 z-[70] w-full max-w-sm space-y-3';
+                    document.body.appendChild(root);
+                }
+
+                const toast = document.createElement('div');
+                toast.className = `flex items-start gap-3 rounded-xl border ${accents[typeKey].border} bg-white/95 p-4 text-sm shadow-lg shadow-slate-200/60 transition-all duration-300 ease-in-out`;
+                toast.setAttribute('data-toast', typeKey);
+
+                const iconBox = document.createElement('div');
+                iconBox.className = `flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${accents[typeKey].icon}`;
+                iconBox.innerHTML = icons[typeKey];
+
+                const content = document.createElement('div');
+                content.className = 'min-w-0 flex-1';
+                const labelEl = document.createElement('p');
+                labelEl.className = 'text-sm font-semibold text-slate-900';
+                labelEl.textContent = labels[typeKey];
+                const messageEl = document.createElement('p');
+                messageEl.className = 'mt-1 break-words text-sm text-slate-600';
+                messageEl.textContent = message;
+                content.appendChild(labelEl);
+                content.appendChild(messageEl);
+
+                const closeBtn = document.createElement('button');
+                closeBtn.type = 'button';
+                closeBtn.className = 'shrink-0 rounded-lg bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500 transition-all duration-300 ease-in-out hover:bg-slate-200';
+                closeBtn.textContent = 'Tutup';
+                closeBtn.addEventListener('click', () => dismissToast(toast));
+
+                toast.appendChild(iconBox);
+                toast.appendChild(content);
+                toast.appendChild(closeBtn);
+                root.appendChild(toast);
+                setTimeout(() => dismissToast(toast), 5000);
+            };
+
+            window.dismissToast = function (toast) {
+                if (!toast || !toast.isConnected) {
+                    return;
+                }
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            };
         });
     </script>
     @stack('scripts')

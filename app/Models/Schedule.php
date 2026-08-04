@@ -17,7 +17,6 @@ class Schedule extends Model
         'teacher_id',
         'date',
         'title',
-        'description',
         'class_name',
         'remarks',
         'evaluated_at', // Waktu penilaian selesai
@@ -72,11 +71,6 @@ class Schedule extends Model
     public function submission()
     {
         return $this->hasOne(Submission::class);
-    }
-
-    public function notes()
-    {
-        return $this->hasMany(Note::class);
     }
 
     public function evaluations()
