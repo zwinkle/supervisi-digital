@@ -19,6 +19,7 @@
 | 07 | [Output Hasil Supervisi](./07-output-hasil-supervisi.md) | Bentuk keluaran: PDF, Excel, data tersimpan di database |
 | 08 | [Akun, Sesi & Token](./08-akun-sesi-token.md) | Login, session, token Google OAuth, menu profil |
 | 09 | [Routing & Endpoint](./09-routing-endpoint.md) | Daftar lengkap URL, metode HTTP, middleware, dan hak akses |
+| 10 | [Deploy & Restore Backup](./10-deploy-restore.md) | Build image dari source, restore dump DB & storage, rollback, backup berkala |
 
 ---
 
