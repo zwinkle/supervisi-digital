@@ -41,16 +41,16 @@
             </div>
             <div class="grid gap-6 sm:grid-cols-3">
                 <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-200/50">
-                    <p class="text-3xl font-semibold text-slate-900">24+</p>
-                    <p class="mt-1 text-sm text-slate-500">Sekolah aktif dalam ekosistem Supervisi Digital</p>
+                    <p class="text-3xl font-semibold text-slate-900">Terpadu</p>
+                    <p class="mt-1 text-sm text-slate-500">Sekolah, guru, dan pengawas dalam satu ekosistem supervisi</p>
                 </div>
                 <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-200/50">
-                    <p class="text-3xl font-semibold text-slate-900">1.2K</p>
-                    <p class="mt-1 text-sm text-slate-500">Sesi supervisi tersinkronisasi lintas perangkat</p>
+                    <p class="text-3xl font-semibold text-slate-900">Terukur</p>
+                    <p class="mt-1 text-sm text-slate-500">Evaluasi berbasis instrumen dengan skor dan predikat yang jelas</p>
                 </div>
                 <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-200/50">
-                    <p class="text-3xl font-semibold text-slate-900">98%</p>
-                    <p class="mt-1 text-sm text-slate-500">Tingkat kepuasan terhadap antarmuka modern</p>
+                    <p class="text-3xl font-semibold text-slate-900">Tersinkron</p>
+                    <p class="mt-1 text-sm text-slate-500">Dokumen terintegrasi dengan Google Drive secara real-time</p>
                 </div>
             </div>
         </div>
@@ -134,8 +134,8 @@
 
     <section class="space-y-8 rounded-3xl bg-indigo-600 hover:bg-indigo-500 px-6 py-16 text-white">
         <div class="mx-auto max-w-2xl text-center">
-            <h2 class="text-3xl font-semibold">Siap meningkatkan kualitas supervisi pendidikan?</h2>
-            <p class="mt-4 opacity-90">Bergabunglah dengan ribuan institusi pendidikan yang telah beralih ke Supervisi Digital.</p>
+            <h2 class="text-3xl font-semibold text-slate-900">Siap meningkatkan kualitas supervisi pendidikan?</h2>
+            <p class="mt-4 opacity-90">Bergabunglah dengan institusi pendidikan yang menggunakan Supervisi Digital.</p>
         </div>
         <div class="flex flex-wrap justify-center gap-3">
             @guest
