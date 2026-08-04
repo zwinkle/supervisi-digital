@@ -85,7 +85,7 @@
                         <button type="button" class="js-toggle-pass-confirm absolute inset-y-0 right-0 flex items-center justify-center rounded-xl border border-transparent px-3 text-slate-400 transition-all duration-300 ease-in-out hover:border-indigo-200 hover:text-indigo-500" aria-label="Tampilkan atau sembunyikan konfirmasi kata sandi"></button>
                     </div>
                 </div>
-                <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-200/70 transition-all duration-300 ease-in-out hover:opacity-90">
+                <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-200/70 transition-all duration-300 ease-in-out hover:opacity-90">
                     @include('layouts.partials.icon', ['name' => 'shield-check', 'classes' => 'h-4 w-4 text-white'])
                     Aktivasi Akun
                 </button>

@@ -100,7 +100,7 @@
                         </span>
                     @endif
 
-                    <a href="{{ route('supervisor.schedules.assessment', $schedule) }}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-200/70 transition-all duration-300 ease-in-out hover:opacity-90 hover:shadow-lg hover:shadow-indigo-200/50">
+                    <a href="{{ route('supervisor.schedules.assessment', $schedule) }}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-200/70 transition-all duration-300 ease-in-out hover:opacity-90 hover:shadow-lg hover:shadow-slate-200/50">
                         @include('layouts.partials.icon', ['name' => 'sparkles', 'classes' => 'h-4 w-4 text-white'])
                         Penilaian
                     </a>

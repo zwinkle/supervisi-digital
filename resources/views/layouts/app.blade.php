@@ -213,7 +213,7 @@
             @auth
                 <nav class="space-y-2 text-sm">
                     @foreach ($sidebarItems as $item)
-                        <a href="{{ $item['route'] }}" title="{{ $item['label'] }}" class="group flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition-all duration-300 ease-in-out {{ $item['active'] ? 'bg-indigo-50 text-indigo-600 shadow-sm shadow-indigo-100' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900' }}">
+                        <a href="{{ $item['route'] }}" title="{{ $item['label'] }}" class="group flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition-all duration-300 ease-in-out {{ $item['active'] ? 'bg-indigo-50 text-indigo-600 shadow-sm shadow-slate-100' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900' }}">
                             @include('layouts.partials.icon', ['name' => $item['icon'], 'classes' => 'h-5 w-5 transition-all duration-300 ease-in-out ' . ($item['active'] ? 'text-indigo-500' : 'text-slate-400 group-hover:text-slate-500')])
                             <span class="sidebar-label">{{ $item['label'] }}</span>
                             @if ($item['active'])
@@ -227,7 +227,7 @@
             @guest
                 <div class="space-y-4 sidebar-guest">
                     <p class="text-sm text-slate-500">Silakan masuk untuk mengakses dashboard Supervisi Digital.</p>
-                    <a href="{{ route('login') }}" class="inline-flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-indigo-200/50 transition-all duration-300 ease-in-out hover:opacity-90">Masuk</a>
+                    <a href="{{ route('login') }}" class="inline-flex w-full items-center justify-center rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-slate-200/50 transition-all duration-300 ease-in-out hover:opacity-90">Masuk</a>
                 </div>
             @endguest
         </aside>
@@ -255,7 +255,7 @@
                             </svg>
                         </button>
                         <a href="{{ $dashboardRoute ?? route('profile.index') }}" class="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500 text-white shadow-md shadow-indigo-200/60">SD</span>
+                            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500 text-white shadow-md shadow-slate-200/60">SD</span>
                             <span class="hidden sm:block">Supervisi Digital</span>
                         </a>
                     </div>
@@ -295,7 +295,7 @@
                         @endauth
 
                         @guest
-                            <a href="{{ route('login') }}" class="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-600 shadow-sm shadow-indigo-100 transition-all duration-300 ease-in-out hover:bg-indigo-50">Masuk</a>
+                            <a href="{{ route('login') }}" class="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-600 shadow-sm shadow-slate-100 transition-all duration-300 ease-in-out hover:bg-indigo-50">Masuk</a>
                         @endguest
                     </div>
                 </div>
@@ -341,12 +341,12 @@
             </div>
             <div class="mt-6 flex items-center justify-end gap-3">
                 <button type="button" id="confirm-cancel" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all duration-300 ease-in-out hover:border-slate-300 hover:text-slate-900">Batal</button>
-                <button type="button" id="confirm-approve" class="rounded-xl bg-gradient-to-r from-rose-500 to-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-rose-200/70 transition-all duration-300 ease-in-out hover:opacity-90">Lanjutkan</button>
+                <button type="button" id="confirm-approve" class="rounded-xl bg-rose-600 hover:bg-rose-500 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-rose-200/70 transition-all duration-300 ease-in-out hover:opacity-90">Lanjutkan</button>
             </div>
         </div>
     </div>
 
-    <div id="viewer-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm transition-all duration-300 ease-in-out flex items-center justify-center">
+    <div id="viewer-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm transition-all duration-300 ease-in-out items-center justify-center">
         <div class="w-full max-w-xl scale-95 transform rounded-xl border border-slate-200 bg-white p-6 shadow-2xl shadow-slate-200/60 transition-all duration-300 ease-in-out">
             <div class="flex items-start justify-between">
                 <div>
@@ -364,7 +364,7 @@
                 <label class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Link Undangan</label>
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
                     <input id="viewer-input" type="text" readonly class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600 focus:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
-                    <button type="button" id="viewer-copy" class="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-600 shadow-sm shadow-indigo-100 transition-all duration-300 ease-in-out hover:bg-indigo-50">Salin</button>
+                    <button type="button" id="viewer-copy" class="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-600 shadow-sm shadow-slate-100 transition-all duration-300 ease-in-out hover:bg-indigo-50">Salin</button>
                 </div>
             </div>
         </div>
@@ -520,7 +520,7 @@
 
             const setConfirmVariant = (variant) => {
                 const config = confirmVariants[variant] || confirmVariants.danger;
-                confirmApprove.className = `rounded-xl bg-gradient-to-r ${config.classes} px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-slate-200/70 transition-all duration-300 ease-in-out hover:opacity-90`;
+                confirmApprove.className = `rounded-xl ${config.classes} px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-slate-200/70 transition-all duration-300 ease-in-out hover:opacity-90`;
                 confirmIcon.className = `flex h-11 w-11 items-center justify-center rounded-lg ${config.wrapper}`;
                 confirmIcon.innerHTML = config.icon;
             };

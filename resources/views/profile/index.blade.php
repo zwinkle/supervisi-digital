@@ -142,7 +142,7 @@
                     </button>
                 </form>
                 <form action="{{ route('google.redirect') }}" method="get" class="js-confirm" data-message="Perbarui izin akses Google Workspace? Anda akan diarahkan ke halaman login Google." data-variant="primary">
-                    <button type="submit" class="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 shadow-sm shadow-indigo-100/70 transition-all duration-300 ease-in-out hover:border-indigo-300 hover:bg-indigo-100">
+                    <button type="submit" class="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 shadow-sm shadow-slate-100/70 transition-all duration-300 ease-in-out hover:border-indigo-300 hover:bg-indigo-100">
                         @include('layouts.partials.icon', ['name' => 'refresh', 'classes' => 'h-4 w-4 text-indigo-500'])
                         Perbarui Izin
                     </button>
@@ -154,7 +154,7 @@
                     <span class="font-semibold">Status: </span>Belum tertaut
                 </div>
                 <p class="text-xs text-slate-500">Gunakan alamat Google yang sama dengan email institusi Anda (<span class="font-mono text-slate-600">{{ $user->email }}</span>). Akses dengan email berbeda akan ditolak demi keamanan.</p>
-                <a href="{{ route('google.redirect') }}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-200/70 transition-all duration-300 ease-in-out hover:opacity-90 md:w-auto">
+                <a href="{{ route('google.redirect') }}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-200/70 transition-all duration-300 ease-in-out hover:opacity-90 md:w-auto">
                     @include('layouts.partials.icon', ['name' => 'cloud-upload', 'classes' => 'h-4 w-4 text-white'])
                     Tautkan Akun Google
                 </a>

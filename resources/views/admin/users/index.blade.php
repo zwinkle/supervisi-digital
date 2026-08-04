@@ -19,7 +19,7 @@
         @include('layouts.partials.icon', ['name' => 'users', 'classes' => 'h-4 w-4 text-indigo-500'])
         Tambah Pengguna
       </a>
-      <a href="{{ route('admin.invitations.create') }}" class="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-200/60 transition-all duration-300 ease-in-out hover:opacity-90">
+      <a href="{{ route('admin.invitations.create') }}" class="inline-flex h-11 items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-200/60 transition-all duration-300 ease-in-out hover:opacity-90">
         @include('layouts.partials.icon', ['name' => 'plus', 'classes' => 'h-4 w-4 text-white'])
         Undang Pengguna
       </a>

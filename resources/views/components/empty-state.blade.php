@@ -15,7 +15,7 @@
     <p class="mt-2 max-w-sm text-sm text-slate-500">{{ $message }}</p>
     
     @if($action && $actionRoute && $actionLabel)
-        <a href="{{ $actionRoute }}" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-indigo-200/50 transition-all duration-300 ease-in-out hover:bg-indigo-700">
+        <a href="{{ $actionRoute }}" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-slate-200/50 transition-all duration-300 ease-in-out hover:bg-indigo-700">
             @include('layouts.partials.icon', ['name' => 'plus', 'classes' => 'h-4 w-4'])
             {{ $actionLabel }}
         </a>

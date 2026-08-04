@@ -19,20 +19,20 @@
 <div class="space-y-20">
     <section class="grid items-center gap-12 lg:grid-cols-[1.15fr_0.85fr]">
         <div class="space-y-8">
-            <span class="inline-flex items-center gap-2 rounded-xl border border-indigo-100 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-indigo-500 shadow-sm shadow-indigo-100 transition-all duration-300 ease-in-out">Supervisi Digital</span>
+            <span class="inline-flex items-center gap-2 rounded-xl border border-indigo-100 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-indigo-500 shadow-sm shadow-slate-100 transition-all duration-300 ease-in-out">Supervisi Digital</span>
             <div class="space-y-4">
                 <h1 class="text-4xl font-semibold text-slate-900 sm:text-5xl">Dashboard premium untuk supervisi pendidikan yang tenang dan terukur</h1>
                 <p class="text-base text-slate-500 sm:text-lg">Kelola jadwal, undangan, evaluasi, dan pelaporan dalam satu antarmuka putih futuristik yang ringan, responsif, dan terintegrasi dengan ekosistem Google.</p>
             </div>
             <div class="flex flex-wrap gap-3">
                 @guest
-                    <a href="{{ route('login') }}" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-6 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-200/60 transition-all duration-300 ease-in-out hover:opacity-90">
+                    <a href="{{ route('login') }}" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-6 py-3 text-sm font-semibold text-white shadow-md shadow-slate-200/60 transition-all duration-300 ease-in-out hover:opacity-90">
                         @include('layouts.partials.icon', ['name' => 'sparkles', 'classes' => 'h-4 w-4 text-white'])
                         Masuk untuk Memulai
                     </a>
                 @else
                     @if ($dashboardRoute)
-                        <a href="{{ $dashboardRoute }}" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-6 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-200/60 transition-all duration-300 ease-in-out hover:opacity-90">
+                        <a href="{{ $dashboardRoute }}" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-6 py-3 text-sm font-semibold text-white shadow-md shadow-slate-200/60 transition-all duration-300 ease-in-out hover:opacity-90">
                             @include('layouts.partials.icon', ['name' => 'layout-dashboard', 'classes' => 'h-4 w-4 text-white'])
                             Lanjut ke Dashboard
                         </a>
@@ -70,7 +70,7 @@
                 <div class="p-6">
                     <div class="space-y-4">
                         <div class="flex items-center gap-3">
-                            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500 text-white shadow-md shadow-indigo-200/60">SD</div>
+                            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500 text-white shadow-md shadow-slate-200/60">SD</div>
                             <div>
                                 <p class="text-sm font-semibold text-slate-900">Supervisi Digital</p>
                                 <p class="text-xs text-slate-500">Platform Edukasi</p>
@@ -132,20 +132,20 @@
         </div>
     </section>
 
-    <section class="space-y-8 rounded-3xl bg-gradient-to-r from-indigo-500 to-blue-500 px-6 py-16 text-white">
+    <section class="space-y-8 rounded-3xl bg-indigo-600 hover:bg-indigo-500 px-6 py-16 text-white">
         <div class="mx-auto max-w-2xl text-center">
             <h2 class="text-3xl font-semibold">Siap meningkatkan kualitas supervisi pendidikan?</h2>
             <p class="mt-4 opacity-90">Bergabunglah dengan ribuan institusi pendidikan yang telah beralih ke Supervisi Digital.</p>
         </div>
         <div class="flex flex-wrap justify-center gap-3">
             @guest
-                <a href="{{ route('login') }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-indigo-500 shadow-md shadow-indigo-900/20 transition-all duration-300 ease-in-out hover:opacity-90">
+                <a href="{{ route('login') }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-indigo-500 shadow-md shadow-slate-900/20 transition-all duration-300 ease-in-out hover:opacity-90">
                     @include('layouts.partials.icon', ['name' => 'sparkles', 'classes' => 'h-4 w-4'])
                     Masuk Sekarang
                 </a>
             @else
                 @if ($dashboardRoute)
-                    <a href="{{ $dashboardRoute }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-indigo-500 shadow-md shadow-indigo-900/20 transition-all duration-300 ease-in-out hover:opacity-90">
+                    <a href="{{ $dashboardRoute }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-indigo-500 shadow-md shadow-slate-900/20 transition-all duration-300 ease-in-out hover:opacity-90">
                         @include('layouts.partials.icon', ['name' => 'layout-dashboard', 'classes' => 'h-4 w-4'])
                         Buka Dashboard
                     </a>

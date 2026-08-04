@@ -10,7 +10,7 @@
         <p class="text-sm text-slate-500">Kirim undangan kepada guru dan pantau status penerimaan secara real time.</p>
       </div>
     </div>
-    <a href="{{ route('supervisor.invitations.create') }}" class="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-200/70 transition-all duration-300 ease-in-out hover:opacity-90">
+    <a href="{{ route('supervisor.invitations.create') }}" class="inline-flex h-11 items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-200/70 transition-all duration-300 ease-in-out hover:opacity-90">
       @include('layouts.partials.icon', ['name' => 'sparkles', 'classes' => 'h-4 w-4 text-white'])
       Undang Guru
     </a>

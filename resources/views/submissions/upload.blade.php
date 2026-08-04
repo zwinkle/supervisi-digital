@@ -27,7 +27,7 @@
             </div>
         </div>
         <div class="mt-4 h-1 w-full overflow-hidden rounded-full bg-slate-100">
-            <div class="h-full w-1/2 animate-pulse rounded-full bg-gradient-to-r from-indigo-400 to-blue-500"></div>
+            <div class="h-full w-1/2 animate-pulse rounded-full bg-indigo-600 hover:bg-indigo-500"></div>
         </div>
     </div>
 </div>
@@ -249,7 +249,7 @@
                 </div>
 
                 <div class="flex items-center justify-end gap-3">
-                    <button id="btn-submit" type="submit" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-200/70 transition-all duration-300 ease-in-out hover:opacity-90">
+                    <button id="btn-submit" type="submit" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-200/70 transition-all duration-300 ease-in-out hover:opacity-90">
                         @include('layouts.partials.icon', ['name' => 'upload', 'classes' => 'h-4 w-4 text-white'])
                         Unggah Berkas
                     </button>
@@ -429,28 +429,26 @@
         let pollCount = 0;
         const MAX_POLLS = 60; // Berhenti polling setelah 60x (~3 menit) agar tidak membebani server selamanya
 
-        function apply(){
+        async function apply(){
             if (!statusUrl) return;
             pollCount++;
             
-            fetch(statusUrl, {headers:{'X-Requested-With':'XMLHttpRequest'}})
-                .then(r=>{
-                    if(!r.ok){ throw new Error('HTTP '+r.status); }
-                    return r.json();
-                })
-                .then(d=>{
-                    if(d.documents){
-                        Object.keys(d.documents).forEach(key => renderDocuments(key, d.documents[key] || []));
-                    }
-                    if(d.video){ updateVideo(d.video); }
-                })
-                .catch((err)=>{ console.error('Error fetching status:', err); })
-                .finally(()=>{
-                    const docLists = Array.from(document.querySelectorAll('[data-doc-list]'));
-                    const hasProcessing = docLists.some(list => list.dataset.hasProcessing === 'true');
-                    const videoProcessing = !!document.getElementById('video-processing');
-                    if((hasProcessing || videoProcessing) && pollCount < MAX_POLLS){ setTimeout(apply, 3000); }
-                });
+            try {
+                const response = await fetch(statusUrl, {headers:{'X-Requested-With':'XMLHttpRequest'}});
+                if(!response.ok){ throw new Error('HTTP '+response.status); }
+                const data = await response.json();
+                if(data.documents){
+                    Object.keys(data.documents).forEach(key => renderDocuments(key, data.documents[key] || []));
+                }
+                if(data.video){ updateVideo(data.video); }
+            } catch (err) {
+                console.error('Error fetching status:', err);
+            } finally {
+                const docLists = Array.from(document.querySelectorAll('[data-doc-list]'));
+                const hasProcessing = docLists.some(list => list.dataset.hasProcessing === 'true');
+                const videoProcessing = !!document.getElementById('video-processing');
+                if((hasProcessing || videoProcessing) && pollCount < MAX_POLLS){ setTimeout(apply, 3000); }
+            }
         }
         apply();
 

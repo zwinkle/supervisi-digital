@@ -38,7 +38,7 @@
                     Ingat saya
                 </label>
             </div>
-            <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-200/70 transition-all duration-300 ease-in-out hover:opacity-90">Masuk</button>
+            <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-200/70 transition-all duration-300 ease-in-out hover:opacity-90">Masuk</button>
             <div class="flex items-center gap-3 text-xs text-slate-400">
                 <div class="h-px flex-1 bg-slate-200"></div>
                 <span>atau</span>

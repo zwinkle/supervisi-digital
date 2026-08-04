@@ -28,7 +28,7 @@
                 @endif
 
                 @if (session('info'))
-                    <div class="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-600 shadow-sm shadow-indigo-100/60">
+                    <div class="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-600 shadow-sm shadow-slate-100/60">
                         {{ session('info') }}
                     </div>
                 @endif
@@ -112,7 +112,7 @@
 
             <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p class="text-xs text-slate-400">Pastikan data sesuai dokumen resmi untuk memudahkan validasi supervisi.</p>
-                <button id="submitBtn" type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-200/70 transition-all duration-300 ease-in-out hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60" {{ $schools->isEmpty() ? 'disabled' : '' }}>
+                <button id="submitBtn" type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-200/70 transition-all duration-300 ease-in-out hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60" {{ $schools->isEmpty() ? 'disabled' : '' }}>
                     @include('layouts.partials.icon', ['name' => 'sparkles', 'classes' => 'h-4 w-4 text-white'])
                     Simpan Profil
                 </button>

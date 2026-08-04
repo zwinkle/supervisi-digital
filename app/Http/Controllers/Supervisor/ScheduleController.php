@@ -216,16 +216,25 @@ class ScheduleController extends Controller
         if ($dupCreate) {
             return back()->withErrors(['title' => 'Judul jadwal pada tanggal tersebut sudah digunakan. Gunakan judul lain atau ubah tanggal.'])->withInput();
         }
-        
-        Schedule::create([
-            'school_id' => $data['school_id'],
-            'supervisor_id' => $user->id,
-            'teacher_id' => $data['teacher_id'],
-            'date' => $data['date'],
-            'title' => $data['title'] ?? 'Sesi Supervisi',
-            'class_name' => $data['class_name'],
-            'remarks' => $data['notes'] ?? null,
-        ]);
+
+        // Proteksi double-submit: jika dua request masuk bersamaan, unique constraint DB
+        // akan menolak duplikat — tangkap dan tampilkan pesan ramah, bukan error 500.
+        try {
+            Schedule::create([
+                'school_id' => $data['school_id'],
+                'supervisor_id' => $user->id,
+                'teacher_id' => $data['teacher_id'],
+                'date' => $data['date'],
+                'title' => $data['title'] ?? 'Sesi Supervisi',
+                'class_name' => $data['class_name'],
+                'remarks' => $data['notes'] ?? null,
+            ]);
+        } catch (\Illuminate\Database\QueryException $e) {
+            if ($e->getCode() === '23505') { // unique_violation
+                return back()->withErrors(['title' => 'Judul jadwal pada tanggal tersebut sudah digunakan. Gunakan judul lain atau ubah tanggal.'])->withInput();
+            }
+            throw $e;
+        }
         return redirect()->route('supervisor.schedules')->with('success', 'Jadwal dibuat');
     }
 
@@ -272,8 +281,16 @@ class ScheduleController extends Controller
         $payload = $data;
         $payload['remarks'] = $data['notes'] ?? null;
         unset($payload['notes']);
-        
-        $schedule->update($payload);
+
+        // Proteksi race: tangkap unique violation dari constraint DB (double-submit paralel)
+        try {
+            $schedule->update($payload);
+        } catch (\Illuminate\Database\QueryException $e) {
+            if ($e->getCode() === '23505') { // unique_violation
+                return back()->withErrors(['title' => 'Judul jadwal pada tanggal tersebut sudah digunakan. Gunakan judul lain atau ubah tanggal.'])->withInput();
+            }
+            throw $e;
+        }
         return redirect()->route('supervisor.schedules')->with('success', 'Jadwal diperbarui');
     }
 

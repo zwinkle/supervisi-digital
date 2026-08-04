@@ -10,7 +10,7 @@
                 <p class="text-sm text-slate-500">Kelola aktivitas supervisi digital Anda dengan visual yang tenang dan futuristik.</p>
             </div>
         </div>
-        <a href="{{ url('/my/schedules') }}" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-200/60 transition-all duration-300 ease-in-out hover:opacity-90">
+        <a href="{{ url('/my/schedules') }}" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-200/60 transition-all duration-300 ease-in-out hover:opacity-90">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
                 <path d="M5.5 5h13" />
                 <path d="M16 3.5v3" />
