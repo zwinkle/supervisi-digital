@@ -31,7 +31,7 @@ E7 Storage Lifecycle & Retensi  ──►  E8 SPA Shell & Design System  ──�
 | E5 | Penilaian | E4 | `TBD` | belum ditulis |
 | E6 | Pelaporan | E5 | `TBD` | belum ditulis |
 | E7 | Storage Lifecycle & Retensi | E6 | primitif di plan E0/E1; lifecycle penuh `TBD` | menunggu E6 |
-| E8 | SPA Shell & Design System | E2 (E8a), epic backend (E8b) | `TBD` (pakai skill `frontend-design`); dipecah E8a/b/c | **E8a siap, paralel** |
+| E8 | SPA Shell & Design System | E2 (E8a), epic backend (E8b) | `TBD` (pakai skill `frontend-design`); dipecah E8a/b/c | **E8a selesai** (`fa36304`); E8b/E8c ⬜ |
 | E9 | Migrasi Data & Cutover | E2–E8 | `TBD` | belum ditulis |
 
 Alasan plan per-epic ditulis bergiliran (bukan semua di muka): detail task untuk E3–E9 bergantung pada skema & kontrak yang dihasilkan epic sebelumnya. Menulis task-level sekarang berarti menulis tebakan.
